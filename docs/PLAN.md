@@ -4,7 +4,7 @@
 
 Given a **content brief** (product, audience, copy, brand assets, pages needed), produce a production-quality frontend web app whose sections are:
 
-1. **Sourced** from high-quality reference designs (Framer marketplace *Featured* and *Top rated* templates), chosen to fit *this* content.
+1. **Sourced** from high-quality reference designs (Framer marketplace *Trending* and *Best* (top-rated) templates), chosen to fit *this* content.
 2. **Understood precisely**: layout, spacing, type, color, motion, interaction states and accessibility, captured as a structured spec, not a vague "inspired by".
 3. **Recombined and re-skinned**: sections from several sources merged into one coherent design system built from the user's brand.
 4. **Never the same twice**: a library (RAG) remembers what has been captured and what has been used, so research is cheap and each new site differs from previous ones.
@@ -85,7 +85,7 @@ section-forge/
 | Agent framework | Claude Agent SDK (Python) | Skills, subagents, MCP, file/shell tools built in |
 | Capture | Playwright for Python (Chromium) | Computed styles, a11y snapshot, CDP pseudo-states, Web Animations API, screenshots at any DPR |
 | A11y audit | axe-core injected via Playwright + keyboard walk | Automated + focus-order verification |
-| Visual diff | Pillow + numpy + scikit-image (SSIM) | Pixel-level and perceptual check of rebuilt sections |
+| Visual diff | Pillow + numpy (pixel %, Sobel edge-map %, SSIM) | Pixel-level and perceptual check of rebuilt sections |
 | Image checks | Pillow + numpy (files), `rendered_audit.js` (pages) | See `src/section_forge/image_audit/README.md` |
 | Library store | SQLite (metadata) + LanceDB (vectors) | Local, zero-ops, file-based |
 | Library API | MCP server, official `mcp` Python SDK | The agent queries it as tools |
@@ -109,7 +109,7 @@ section-forge/
 
 1. **Derive slots** from the brief: for each page, an ordered list of needed slots (`hero`, `logo-cloud`, `feature-grid`, `bento`, `how-it-works`, `testimonials`, `pricing`, `faq`, `cta`, `footer`, …) with content shape (e.g. "3 features, short titles, one product screenshot").
 2. **Query the library** per slot (`search_sections`) with the content shape + brand mood. Retrieval applies the diversity rules in [RAG.md](RAG.md).
-3. **Coverage check:** if a slot has fewer than *N* (default 6) eligible candidates after diversity filtering, or the best candidates are stale (>90 days), run a **targeted crawl**: Framer marketplace Featured / Top-rated listing → template preview sites → segment into sections → shallow capture (screenshot + outline + archetype tag) → library.
+3. **Coverage check:** if a slot has fewer than *N* (default 6) eligible candidates after diversity filtering, or the best candidates are stale (>90 days), run a **targeted crawl**: Framer marketplace Trending / Best listing → template preview sites → segment into sections → shallow capture (screenshot + outline + archetype tag) → library.
 4. **Select**: choose one candidate per slot so that the page uses **≥3 different source sites**, no source site gives more than 40% of sections, and the site fingerprint passes the novelty check against past builds.
 5. **Fit notes**: for every chosen section, describe how the user's content maps onto it: slot-by-slot copy lengths, media replacements, what to add/remove (e.g. "source has 6 cards, brief has 4 → switch to 2×2 bento, keep stagger animation").
 6. Write `projects/<name>/plan/section-plan.json` + a human-readable summary with thumbnails for approval.
@@ -153,7 +153,7 @@ Full detail in [RAG.md](RAG.md).
 |---|---|---|
 | M0 | Repo + plan | This document, schemas, skill/agent drafts pushed |
 | M0.5 | Design standard + image checks | design-principles, rich skill references, image-audit skill and working checker (done) |
-| M1 | Capture engine | `capture section <url> --selector` outputs raw capture at 4 breakpoints incl. a11y + animations |
+| M1 | Capture engine | `sf capture crawl / segment / section / verify / diff`, tested on local fixtures and live Framer templates (done) |
 | M2 | Library + MCP | `search_sections`, `get_spec`, `record_usage`, `check_novelty`, `coverage_report` working on local data |
 | M3 | Design Research skill | Produces a valid section plan from a sample brief, crawling only for gaps |
 | M4 | Reverse-Engineer skill | Produces specs that pass the rebuild + diff loop on 20 sample sections |

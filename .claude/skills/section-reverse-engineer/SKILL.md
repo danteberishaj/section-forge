@@ -28,11 +28,16 @@ You are a **forensic designer**: you measure what is there precisely, explain *w
 
 ## Step 2: Deep capture
 ```
-capture section <url> --selector "<css>" \
-  --breakpoints 1440,1024,768,390 \
-  --states --scroll --a11y --animations --fonts --images
+uv run sf capture section <url> -s "<css>"            # selector from the crawl's sections.json
 ```
-Output (raw, per breakpoint): DOM subtree, bounding boxes, computed styles per node, forced pseudo-state deltas (`:hover`, `:focus-visible`, `:active`), scroll-progress samples (0–100% in 5% steps), `document.getAnimations()` dumps, a11y snapshot, Tab-order walk, axe-core results, font metrics, and image metadata (rendered size, natural size, aspect, `object-fit/position`, role). Also check 320 px and 1920 px for overflow and max-width behaviour.
+Defaults: breakpoints 1440,1024,768,390 at DPR 2; states, motion, a11y and 320/1920 stress checks on (`--no-states`, `--no-motion`, … to skip). Writes `data/captures/<id>/capture.json` + `screenshots/<bp>.png`:
+- **Per breakpoint:** meaningful element tree (pass-through wrappers dropped) with boxes relative to the section, non-default computed layout/visual/text styles, line counts, image/video/SVG metadata (natural size, `object-fit/position`, srcset), elements hidden at that width, fonts used and loaded, aria snapshot, and a token summary (colours by role, type styles, type scale ratios, spacing snapped to 4 px, radii, shadows, text contrast with translucent backgrounds composited).
+- **States (1440):** hover deltas with *measured* timing (works for JS/Framer Motion hovers whose CSS transition says `0s`), CSS transition declarations, forced `:active` deltas.
+- **A11y (1440):** keyboard Tab order through the section with `:focus-visible` style deltas, axe-core violations and incomplete checks.
+- **Motion (1440):** entrance effects (scrolls in like a reader and samples every 40 ms: from → to, start, duration and a progress curve to fit easing), scroll-linked effects (11 samples from entering to leaving the viewport; loops excluded), and every CSS/WAAPI animation with exact keyframes, duration, delay, easing and iterations.
+- **Stress:** overflow at 320 px (with screenshot) and 1920 px.
+
+Not captured yet: font metrics (x-height, cap height) and `:disabled`/`[aria-expanded]` states. Measure those from the screenshots and DOM when the section needs them.
 
 ## Step 3: Structure
 Following `measurement-protocol.md`:
@@ -69,13 +74,14 @@ Write a short design critique into `specs.md` and `spec.notes`, using the design
 - **Re-skin risks:** what will break when brand tokens change (e.g. "relies on a dark photo for contrast; with a light brand image needs a scrim").
 
 ## Step 9: Verify
+Build a **grey-box** version from the spec (placeholder text with matching lengths, neutral colours, grey image boxes at the right aspect), serve it locally, then:
 ```
-capture verify data/captures/<section_id>/spec.json
+uv run sf capture verify data/captures/<id> http://localhost:3000/greybox/<id> -s "<css>"
 ```
-Builds a **grey-box** version from the spec (placeholder text with matching lengths, neutral colours, grey image boxes at the right aspect), screenshots each breakpoint, and compares with the source:
-- Layout diff (pixelmatch on edge maps) < **3%** and SSIM ≥ **0.90** at every breakpoint
+It captures the rebuild exactly like the source and writes `verify/verify-report.json` plus `diff-<bp>.png` (exit 1 on fail). Pass criteria:
+- Layout diff (Sobel edge maps) < **3%** and SSIM ≥ **0.90** at every breakpoint
 - Element boxes within **±2 px** (or ±1% of container width) of the source
-- State and motion replay: hover/focus snapshots and animation timings match within **±10%**
+- Animation durations and delays within **±10%**, same easing (automated). Hover/focus deltas and their timing: compare `states` in both capture.json files (not automated yet)
 
 If a check fails, fix the spec and repeat (max 4 rounds), else mark `needs-review` with the diff images. The grey-box rebuild is for verification only and is never shipped.
 

@@ -1,6 +1,6 @@
 ---
 name: design-research
-description: Picks website sections for a new build. Reads the brief like a creative director, sets a design direction, searches the Section Library first, crawls Framer marketplace Featured / Top-rated templates only to fill gaps, scores candidates against a design rubric, checks the user's images against what each section needs, and writes a section plan explaining how the user's content and product fit each section. Use as step 1 of every site build, before section-reverse-engineer.
+description: Picks website sections for a new build. Reads the brief like a creative director, sets a design direction, searches the Section Library first, crawls Framer marketplace Trending / Best templates only to fill gaps, scores candidates against a design rubric, checks the user's images against what each section needs, and writes a section plan explaining how the user's content and product fit each section. Use as step 1 of every site build, before section-reverse-engineer.
 ---
 
 # Design Research
@@ -61,9 +61,10 @@ For each page, list slots in narrative order using `references/page-narratives.m
 1. For each slot call `search_sections(slot, content_shape, mood, project_id, k=20)` on the library MCP. Never crawl before searching.
 2. Call `coverage_report(category)`. A slot has a **gap** when fewer than 6 candidates survive the diversity filters, or the best ones are older than 90 days.
 3. For gaps only, run a targeted crawl:
-   `capture crawl --source framer-marketplace --list featured,top-rated --category <category> --max-templates 5`
-   This shallow-captures sections (screenshot per breakpoint, outline, archetype, tags) and upserts them. Then search again.
-4. Crawl politely: robots.txt, rate limits, budget capped per run. Prefer templates you haven't captured before.
+   `uv run sf capture crawl --list trending,best --category <category> --max-templates 5 --skip <slugs already in the library>`
+   Framer's lists are **Trending** (`/marketplace/templates/`) and **Best** (`/explore/best/`); `featured` and `top-rated` are accepted as aliases. Categories: portfolio, software, agency, ecommerce, professional-services, health, publishing, real-estate, hospitality, events. For each template it opens the "Show Preview" site, splits the home page into sections and saves `data/crawls/<run>/<slug>/sections.json` (selector, archetype guess, outline, size) with a 1440 px screenshot per section. Look at the screenshots: archetype guesses come from Framer layer names and structure and can be wrong. From M2 these are upserted into the library; then search again.
+   To segment one page you already know: `uv run sf capture segment <url>`.
+4. Crawl politely: robots.txt is checked per URL, 3 s between requests to the same host, max templates capped per run. Prefer templates you haven't captured before.
 
 ## Step 5: Score candidates
 

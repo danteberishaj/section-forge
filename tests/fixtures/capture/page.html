@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>capture fixture</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; }
+  .filler { height: 1200px; background: #f2f0eb; }
+  #features { padding: 96px 32px; }
+  .wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+  h2 { font-size: 48px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 16px; }
+  p { font-size: 18px; line-height: 1.6; margin: 0 0 24px; color: #444; }
+  p.muted { color: #bbbbbb; font-size: 14px; }
+  .cta { background: #1d4ed8; color: #fff; border: 0; border-radius: 8px; padding: 12px 20px; font-size: 16px;
+         cursor: pointer; transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 100ms ease-out; }
+  .cta:hover { background: #1e3a8a; }
+  .cta:active { transform: scale(0.97); }
+  .cta:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 20px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  .card { display: block; padding: 24px; border: 1px solid #e5e5e5; border-radius: 16px; text-decoration: none; color: inherit;
+          transition: transform 200ms ease-out, box-shadow 200ms ease-out; }
+  .card.lifted { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+  .reveal { opacity: 0; }
+  .dark { background: #111111; padding: 8px; margin-top: 12px; }
+  .pill { background: rgba(255,255,255,.1); color: #ffffff; font-size: 12px; padding: 2px 8px; border-radius: 99px; }
+  .pulse { width: 12px; height: 12px; border-radius: 6px; background: #22c55e; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  .photo { width: 100%; height: auto; border-radius: 12px; display: block; }
+  .parallax { margin-top: 24px; height: 80px; background: #e0e7ff; border-radius: 12px; }
+  @media (max-width: 767px) {
+    .wrap { grid-template-columns: 1fr; }
+    h2 { font-size: 32px; }
+    .desktop-only { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="filler"></div>
+  <section id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <div>
+        <h2 id="features-title">Ship invoices in 30 seconds</h2>
+        <p>Send, track and reconcile without spreadsheets.</p>
+        <p class="muted">Low contrast footnote text.</p>
+        <button class="cta">Start free trial</button>
+        <button class="icon-btn"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 8h12"/></svg></button>
+        <div class="pulse"></div>
+        <div class="dark"><span class="pill">Popular plan</span></div>
+      </div>
+      <div>
+        <img class="photo" src="../images/photo-400.jpg" alt="Invoice dashboard" width="400" height="300">
+        <a class="card reveal" href="#pricing">
+          <strong>Automatic reminders</strong>
+          <span class="desktop-only">Chase late payments for you.</span>
+        </a>
+        <div class="parallax"></div>
+      </div>
+    </div>
+  </section>
+  <div class="filler"></div>
+<script>
+  // JS-driven hover (like Framer variants)
+  const card = document.querySelector('.card');
+  card.addEventListener('mouseenter', () => card.classList.add('lifted'));
+  card.addEventListener('mouseleave', () => card.classList.remove('lifted'));
+
+  // WAAPI entrance when in view
+  new IntersectionObserver((entries, io) => {
+    for (const e of entries) if (e.isIntersecting) {
+      e.target.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: 600, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+      io.unobserve(e.target);
+    }
+  }, { threshold: 0.1 }).observe(card);
+
+  // Scroll-linked parallax
+  const par = document.querySelector('.parallax');
+  const onScroll = () => {
+    const r = par.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, 1 - (r.top + r.height) / (innerHeight + r.height)));
+    par.style.transform = `translateY(${(-40 * p).toFixed(2)}px)`;
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+</script>
+</body>
+</html>

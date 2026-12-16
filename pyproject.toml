@@ -8,10 +8,10 @@ dependencies = [
     "typer>=0.15",
     "pillow>=11.2",
     "numpy>=2.1",
-    "scikit-image>=0.25",
     "playwright>=1.50",
     "jsonschema>=4.23",
     "pydantic>=2.10",
+    "axe-playwright-python>=0.1.10",
 ]
 
 [project.scripts]
