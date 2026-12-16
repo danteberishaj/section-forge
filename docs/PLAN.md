@@ -58,7 +58,9 @@ section-forge/
 │  ├─ library/      # RAG store + MCP server (search_sections, get_spec, record_usage, …)
 │  ├─ research/     # design-research pipeline: brief → slots → library + gap crawls → draft section plan
 │  ├─ palette/      # color-palette: tone profile → researched palettes → WCAG-checked colour roles
-│  └─ agent/        # Claude Agent SDK runner for the site-builder (M5)
+│  ├─ spec/         # section specs: capture → spec → grey-box verify (M4)
+│  ├─ build/        # sf build: scaffold, design-system synthesis, build briefs, review, QA gate, record (M5)
+│  └─ agent/        # Claude Agent SDK runner for the site-builder (later; today the Claude Code site-builder agent drives `sf build`)
 ├─ tests/           # pytest; tests/fixtures/ holds local pages with planted cases
 ├─ schemas/         # JSON Schemas: brief, section spec, section plan, image manifest
 ├─ examples/briefs/ # sample content briefs (fictional products)
@@ -162,7 +164,7 @@ Full detail in [RAG.md](RAG.md).
 | M3 | Design Research skill | `sf research` turns a brief into slots, searches the library, crawls only while slots have gaps, and writes a schema-valid section plan + approval doc; run live on `examples/briefs/paceline.json` from an empty library (done) |
 | M3.5 | Colour Palette skill | `sf palette` researches palettes (Design Seeds feed, library templates, user-saved pins), scores them against the brief's tone and writes WCAG-checked colour roles; run live on Paceline (done) |
 | M4 | Reverse-Engineer skill | `sf spec run` captures each section, builds a schema-valid spec and verifies it with a grey-box rebuild + wireframe diff; 20 live Framer sections from 9 templates (nav, hero, logos, about, features, process, stats, testimonials, integrations, pricing, FAQ, CTA, footer) pass at all 4 breakpoints in one run, first round (worst: edge 0.05 %, tile 14 %, SSIM 0.992 vs 1 % / 20 % / 0.98) (done) |
-| M5 | Builder | End-to-end: brief → running site passing the QA gate |
+| M5 | Builder | `sf build` covers the scaffold (Next 16 static export, Tailwind 4, Motion), design-system synthesis from the palette and specs, per-section build briefs, design review, the QA gate and the usage record. Paceline was built end to end: 14 sections from 7 sources, product UI in HTML. The gate passes all 16 checks (axe 0, full keyboard path, no overflow 320–1920, reduced motion and no-JS clean, no source copy) with Lighthouse 100 on all four categories, mobile and desktop (LCP 0.9 s, CLS 0) (done) |
 | M6 | Diversity + evals | 10 briefs in the same category → pairwise fingerprint distance above threshold; human review rubric |
 | M7 | Hosting | Runs as a hosted agent; library as remote MCP |
 

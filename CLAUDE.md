@@ -16,3 +16,4 @@ Agent (Python) that builds Next.js websites from a content brief. Read docs/PLAN
 - Windows without long paths: keep `SF_DATA` (and the project) at a short path, or crawl screenshots fail to save past 260 characters.
 - Design research: `uv run sf research run projects/<name>/brief.json`, then score, `--pick`, rewrite fit notes and `sf research render`.
 - Section specs: `uv run sf spec run --plan projects/<name>/plan/section-plan.json` (capture → spec → grey-box verify → library). Never loosen the verify thresholds to make a section pass.
+- Build: `uv run sf build init|tokens|briefs|site|review|qa|record projects/<name>` (see src/section_forge/build/README.md). Write components from `build/briefs/`; builder-written connective copy goes in `src/content/copy.ts` for approval. Never loosen the QA gate's thresholds.

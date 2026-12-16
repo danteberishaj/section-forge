@@ -1,0 +1,23 @@
+@import "tailwindcss" source("../");  /* scan src/ only */
+@import "../styles/tokens.css";
+
+/* Base: the page reads well before any component styles it. Fonts and sizes come from utilities on <body>. */
+@layer base {
+  html { background: var(--color-bg); color: var(--color-text); -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
+  h1, h2, h3, h4 { text-wrap: balance; }
+  p, li, dd { text-wrap: pretty; }
+  :focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); border-radius: 2px; }
+  [id] { scroll-margin-top: var(--scroll-offset); }
+  .tabular { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+/* One considered entrance (§7): cells settle into place on load. CSS only, so it runs without JS and ends visible. */
+@keyframes sf-settle { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
+@utility settle { animation: sf-settle 420ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms + 120ms); }
+
+@keyframes sf-sheet { from { transform: translateX(16px); opacity: 0; } }

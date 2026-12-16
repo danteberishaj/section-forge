@@ -125,4 +125,11 @@ def _register_spec() -> None:
     app.add_typer(spec_app, name="spec")
 
 
+def _register_build() -> None:
+    from section_forge.build.cli import build_app
+
+    app.add_typer(build_app, name="build")
+
+
 _register_spec()
+_register_build()

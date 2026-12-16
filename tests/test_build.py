@@ -1,0 +1,170 @@
+import gzip
+import json
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+from section_forge.build.briefs import section_brief
+from section_forge.build.qa import _shingles
+from section_forge.build.record import usage_plan
+from section_forge.build.scaffold import TEMPLATE, site_content
+from section_forge.build.serve import serve
+from section_forge.build.tokens import fonts_ts, token_profile, tokens_css
+
+ROLES = {"bg": "#F4F1EA", "surface": "#e9e5dd", "border": "#cfcabe", "text": "#0F1B2D", "text-muted": "#5b6573", "accent": "#E8673A",
+         "accent-button": "#E8673A", "on-accent": "#0F1B2D", "accent-text": "#c1430e", "focus": "#e46437",
+         "inverse-bg": "#0F1B2D", "inverse-text": "#F4F1EA"}
+
+SYSTEM = {
+    "project": "t", "density": "airy", "why": {},
+    "fonts": {"display": {"family": "Geist", "import": "Geist"}, "body": {"family": "Source Sans 3", "import": "Source_Sans_3"}},
+    "type": {"ratio": 1.25, "body_px": 18, "sizes_px": {"xs": 13, "sm": 14.4, "base": 18, "lg": 22.5, "xl": 28.1, "2xl": 35.2, "3xl": 43.9},
+             "display": {"min_px": 40, "max_px": 64}},
+    "space": {"base_px": 4, "container_px": 1168, "gutter_px": 20, "section_y": ["3.5rem", "6vw", "5rem"]},
+    "radius": {"card_px": 16, "button": "8px"},
+    "motion": {"fast_ms": 150, "ui_ms": 240, "enter_ms": 500, "ease_out": "cubic-bezier(0.16, 1, 0.3, 1)",
+               "ease_in_out": "cubic-bezier(0.65, 0, 0.35, 1)", "stagger_ms": 60},
+    "colors": ROLES,
+}
+
+
+# ---------- unit ----------
+
+def test_tokens_css_uses_only_palette_roles():
+    css = tokens_css(SYSTEM)
+    assert "--color-*: initial;" in css  # Tailwind's default palette is cleared: only roles exist
+    for role, hex_ in ROLES.items():
+        assert f"--color-{role}: {hex_};" in css
+    assert "--text-display: clamp(2.5rem, 1.5rem + 4vw, 4rem);" in css
+    assert "--radius-card: 16px;" in css and "--section-y: clamp(3.5rem, 6vw, 5rem);" in css
+
+
+def test_fonts_are_open_families_via_next_font():
+    ts = fonts_ts(SYSTEM)
+    assert 'from "next/font/google"' in ts and "Geist(" in ts and "Source_Sans_3(" in ts
+    assert "--font-display-face" in ts and "--font-body-face" in ts
+
+
+def test_token_profile_contrast_is_a_wcag_ratio():
+    tp = token_profile(SYSTEM)
+    assert 15 < tp["contrast"] < 17  # navy on cream
+    assert tp["dark"] is False and tp["radius"] == 16 and tp["type_ratio"] == 1.25
+
+
+def test_section_brief_joins_plan_and_spec():
+    item = {"slot": "hero", "question": "What is it?", "section_id": "abc", "archetype": "hero", "source_template": "src",
+            "variation_operators": ["media-swap"], "fit_notes": "Keep the split.", "content_mapping": {"cta": "Start free"},
+            "risks": ["grid at 390"]}
+    spec = {"verification": {"status": "passed"},
+            "layout": {"1440": {"container_width": 1440, "content_inset": 120, "height": 760, "columns": 2, "background": "#fff"},
+                       "390": {"container_width": 390, "content_inset": -30, "height": 900, "columns": 1, "background": "#fff"}},
+            "tokens": {"type": {"t1": {"size": 72, "weight": 500, "line_height": 1, "tracking": -0.03, "case": "none", "count": 1,
+                                       "family_metrics": {"category": "serif"}}}},
+            "content_slots": [{"id": "heading", "type": "heading", "count": 1, "length": {"min": 10, "ideal": 30, "max": 50}}],
+            "interactions": {"states": [{"state": "hover", "delta": {"transform": [0, 1]}, "transition": {"duration_ms": 200}}]},
+            "accessibility": {"landmark": "section", "headings": [{"level": 1}], "contrast": []}}
+    md = section_brief(2, item, spec, Path("/cap"), SYSTEM)
+    assert "**Fit.** Keep the split." in md and "- cta: Start free" in md and "media-swap" in md
+    assert "| 1440 | 1200 px | 120 px |" in md
+    assert "| 390 | — (content spans past the inset) |" in md  # a nonsense inset isn't printed as a width
+    assert "hover: transform over 200 ms" in md and "Never a source colour" in md
+
+
+def test_site_content_is_the_briefs_words():
+    brief = json.loads(Path("examples/briefs/paceline.json").read_text(encoding="utf-8"))
+    c = site_content(brief)
+    assert c["meta"]["title"] == "Paceline: On-call that doesn't burn out your engineers"
+    assert c["meta"]["themeColor"] == "#F4F1EA" and c["product"] == brief["product"]
+
+
+def test_usage_plan_shape_for_novelty():
+    plan = {"pages": [{"route": "/", "sections": [{"section_id": "a", "slot": "hero", "variation_operators": ["mirror"]}]}]}
+    up = usage_plan(plan, {"token_profile": {"radius": 16}})
+    assert up == {"pages": {"home": [{"section_id": "a", "slot": "hero", "operators": ["mirror"]}]}, "token_profile": {"radius": 16}}
+
+
+def test_shingles_catch_copied_runs_only():
+    src = _shingles("Tessel turns workflows, data and AI agents into blocks your team can stack")
+    assert _shingles("we said: turns workflows, data and AI agents into blocks!") & src
+    assert not (_shingles("Fair rotations, quiet nights, and handoffs nobody forgets.") & src)
+
+
+def test_template_has_the_stack():
+    pkg = json.loads((TEMPLATE / "package.json").read_text(encoding="utf-8"))
+    for dep in ("next", "react", "motion", "tailwindcss", "typescript", "lighthouse"):
+        assert dep in pkg["dependencies"] or dep in pkg["devDependencies"]
+    assert 'output: "export"' in (TEMPLATE / "next.config.ts").read_text(encoding="utf-8")
+    assert 'reducedMotion="user"' in (TEMPLATE / "src/app/layout.tsx").read_text(encoding="utf-8")
+
+
+def test_serve_gzips_text_and_caches_hashed_assets(tmp_path):
+    (tmp_path / "index.html").write_text("<!doctype html><title>x</title>" + "a" * 2000, encoding="utf-8")
+    (tmp_path / "_next" / "static").mkdir(parents=True)
+    (tmp_path / "_next" / "static" / "app.js").write_text("console.log(1)", encoding="utf-8")
+    with serve(tmp_path) as url:
+        r = urllib.request.urlopen(urllib.request.Request(url, headers={"Accept-Encoding": "gzip"}))
+        assert r.headers["Content-Encoding"] == "gzip" and gzip.decompress(r.read()).startswith(b"<!doctype html>")
+        r = urllib.request.urlopen(url + "_next/static/app.js")
+        assert "immutable" in r.headers["Cache-Control"] and r.read() == b"console.log(1)"
+
+
+# ---------- browser: negative controls for the QA gate ----------
+
+BAD = """<!doctype html><html><head><title>t</title></head><body>
+<a href="#main">Skip to content</a>
+<main id="main"><h1>Hello</h1><h3>Skipped a level</h3>
+<p style="opacity:0">Hidden until an animation that never runs</p>
+<p>Lorem ipsum dolor sit amet.</p>
+<a href="#nowhere">Broken anchor</a>
+<img src="stock.jpg" alt="">
+<p style="color:#bbb">Low contrast text that axe must catch on a white page.</p>
+<div style="width:2000px">wide</div>
+</main></body></html>"""
+
+GOOD = """<!doctype html><html lang="en"><head><title>t</title><meta name="description" content="d">
+<style>:focus-visible{outline:2px solid #e46437;outline-offset:3px} a{display:inline-block;padding:12px}</style></head><body>
+<header><a href="#main">Skip to content</a><nav aria-label="Main"><a href="#a">A</a></nav></header>
+<main id="main"><h1>Title</h1><h2 id="a">Section</h2><p>Plain text, fully visible.</p></main>
+<footer><p>Footer</p></footer></body></html>"""
+
+
+@pytest.fixture
+def browser():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        yield b
+        b.close()
+
+
+def _site(tmp_path, html):
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    return tmp_path
+
+
+@pytest.mark.browser
+def test_gate_fails_a_bad_page(tmp_path, browser):
+    from section_forge.build import qa
+    with serve(_site(tmp_path, BAD)) as url:
+        checks = {c["id"]: c for c in qa.axe(browser, url) + qa.overflow(browser, url) + qa.no_js(browser, url)
+                  + qa.content(browser, url, None, {"assets": {"images": []}})}
+    assert not checks["axe@1440"]["passed"]
+    assert not checks["overflow.320-1920"]["passed"]
+    assert not checks["content-without-js"]["passed"]
+    s = checks["structure"]["measured"]
+    assert not checks["structure"]["passed"] and s["heading_skips"] == ["h1→h3"] and "header" in s["missing_landmarks"] and not s["lang"]
+    assert checks["anchors"]["measured"]["missing_targets"] == ["#nowhere"]
+    assert set(checks["no-placeholder-copy"]["measured"]["found"]) >= {"Lorem", "ipsum"}
+    assert not checks["no-unapproved-media"]["passed"]
+
+
+@pytest.mark.browser
+def test_gate_passes_a_clean_page(tmp_path, browser):
+    from section_forge.build import qa
+    with serve(_site(tmp_path, GOOD)) as url:
+        checks = qa.axe(browser, url) + qa.overflow(browser, url) + qa.no_js(browser, url) + qa.reduced_motion(browser, url) \
+                 + qa.content(browser, url, None, {"assets": {"images": []}})
+        kb = qa.keyboard(browser, url)[0]
+    assert all(c["passed"] for c in checks), [c for c in checks if not c["passed"]]
+    assert kb["passed"] and kb["measured"]["reached"] == 2, kb

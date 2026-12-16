@@ -1,0 +1,57 @@
+# Builder (`sf build`)
+
+Turns an approved plan into a running site and proves it with the QA gate. The deterministic parts are code here; writing
+each section component is the site-builder agent's job, done from the build briefs this module writes.
+
+```
+sf build init    projects/<name>        # templates/app → app/, site.json from the brief, tokens, npm install
+sf build tokens  projects/<name> [--radius 16 --display-max 64 …]   # design-system synthesis (overrides are kept)
+sf build briefs  projects/<name>        # build/briefs/NN-slot.md: plan decisions + measured spec, per section
+  … the agent writes app/src/components/sections/*.tsx from the briefs (real brief copy only) …
+sf build site    projects/<name>        # next build → app/out (static export)
+sf build review  projects/<name>        # screenshots 1440/768/390 + measured checks → build/review/review.md
+sf build qa      projects/<name>        # the QA gate → build/qa/report.{json,md}; exit 1 on any failure
+sf build record  projects/<name>        # after a pass: record_usage (sections, operators, token profile) + palette
+```
+
+## Design-system synthesis (`tokens.py`)
+
+- **Colours:** the approved palette's roles, unchanged. Tailwind's default palette is cleared, so only roles exist as utilities.
+- **Container and gutter:** median source content width (clamped to 1120–1280) and median mobile inset.
+- **Radius:** median source card radius on the scale. Buttons are pills only if most sources use pills.
+- **Motion:** median measured hover timing, clamped to §7's 100–150 ms.
+- **Type:** ratio from density (§2), body 18 px, display clamped to the hero source's largest size.
+  Families are open (Geist, Source Sans 3, …) and served by `next/font`.
+- **Section padding:** half the §3 section gap per side.
+
+Every decision is written with its reason to `plan/design-system.json` (`why`), alongside the `token_profile` that `record` stores.
+
+## QA gate (`qa.py`)
+
+The gate serves `app/out` locally, gzipped with immutable caching as a static host would. Thresholds are the standard's;
+never loosen them to pass.
+
+| check | passes when |
+|---|---|
+| `axe@1440`, `axe@390` | 0 serious/critical violations after scrolling the page (entrances done) |
+| `keyboard.path` | skip link first; every focusable reached once, in DOM order; ring ≥ 2 px; never covered (hit-test at the centre) or off-screen; targets ≥ 24 × 24 |
+| `keyboard.menu` | mobile menu opens from the keyboard, traps focus, closes on Esc, returns focus |
+| `keyboard.widgets` | accordion and toggles operate from the keyboard |
+| `overflow.320-1920` | no horizontal scroll at 9 widths (320 px also covers 400% zoom) |
+| `reduced-motion` | no running animation and no dimmed text after scrolling, under `prefers-reduced-motion` |
+| `content-without-js` | no text hidden with JS off (§7: content never waits for an animation) |
+| `structure`, `anchors` | one h1, no heading skips, landmarks, `lang`, title, description; every `#anchor` exists |
+| `no-placeholder-copy` | no lorem / placeholder / TODO |
+| `no-unapproved-media` | every image, video and background comes from the brief's approved assets |
+| `no-source-copy` | no 6-word run shared with the planned sections' captured text |
+| `image-audit.rendered` | 0 fails at 390 and 1440 (`sf image-audit rendered`) |
+| `lighthouse.mobile`, `.desktop` | perf ≥ 90, a11y ≥ 95, best practices ≥ 95, LCP ≤ 2.5 s, CLS ≤ 0.1 (Playwright's Chromium) |
+
+## Paceline (first end-to-end build)
+
+14 sections from 7 sources, product UI built in HTML, names as text, no images. The gate passed on the third run:
+
+- axe: 0 violations at both widths.
+- Lighthouse 100 / 100 / 100 / 100 on mobile and desktop; LCP 0.9 s mobile; CLS 0.
+
+Review findings and the content gaps left for the user (signup URL, contact, legal pages) are in `projects/paceline/build/review/review.md`.
