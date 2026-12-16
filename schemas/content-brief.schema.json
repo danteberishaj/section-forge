@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content-brief.schema.json",
+  "title": "Content brief",
+  "type": "object",
+  "required": ["project", "product", "audience", "pages", "brand"],
+  "properties": {
+    "project": { "type": "string", "description": "Slug, used for projects/<project>" },
+    "category": { "type": "string", "examples": ["saas", "agency", "portfolio", "ecommerce", "app", "event"] },
+    "product": {
+      "type": "object",
+      "required": ["name", "one_liner"],
+      "properties": {
+        "name": { "type": "string" },
+        "one_liner": { "type": "string" },
+        "features": { "type": "array", "items": { "type": "object", "properties": { "title": { "type": "string" }, "body": { "type": "string" }, "media": { "type": "string" } } } },
+        "proof": { "type": "object", "properties": { "logos": { "type": "array", "items": { "type": "string" } }, "testimonials": { "type": "array" }, "stats": { "type": "array" } } },
+        "pricing": { "type": "array" },
+        "faq": { "type": "array" }
+      }
+    },
+    "audience": { "type": "string" },
+    "goal": { "type": "string", "description": "Primary conversion, e.g. sign up, book demo" },
+    "pages": { "type": "array", "items": { "type": "object", "required": ["route"], "properties": { "route": { "type": "string" }, "purpose": { "type": "string" }, "required_slots": { "type": "array", "items": { "type": "string" } } } } },
+    "brand": {
+      "type": "object",
+      "properties": {
+        "colors": { "type": "array", "items": { "type": "string" } },
+        "fonts": { "type": "array", "items": { "type": "string" } },
+        "logo": { "type": "string" },
+        "mood": { "type": "array", "items": { "type": "string" }, "examples": [["calm", "technical", "premium"]] },
+        "avoid": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "tone": { "type": "string" },
+    "copy_status": { "enum": ["final", "draft", "agent-writes"] }
+  }
+}

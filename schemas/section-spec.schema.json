@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "section-spec.schema.json",
+  "title": "Section spec",
+  "type": "object",
+  "required": ["id", "source", "archetype", "layout", "tokens", "elements", "interactions", "accessibility", "content_slots", "verification"],
+  "$defs": {
+    "breakpoint": { "enum": ["1440", "1024", "768", "390"] },
+    "box": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number" }, "h": { "type": "number" } } },
+    "valueWithToken": { "type": "object", "properties": { "raw": {}, "token": { "type": "string" } } },
+    "motion": {
+      "type": "object",
+      "properties": {
+        "trigger": { "enum": ["load", "in-view", "scroll-progress", "hover", "focus", "press", "interval"] },
+        "properties": { "type": "array", "items": { "type": "object", "properties": { "name": { "type": "string" }, "from": {}, "to": {} } } },
+        "duration_ms": { "type": "number" },
+        "delay_ms": { "type": "number" },
+        "easing": { "type": "string" },
+        "stagger_ms": { "type": "number" },
+        "reduced": { "type": "object", "description": "prefers-reduced-motion variant" }
+      }
+    }
+  },
+  "properties": {
+    "id": { "type": "string" },
+    "source": { "type": "object", "required": ["url"], "properties": { "url": { "type": "string" }, "template": { "type": "string" }, "creator": { "type": "string" }, "selector": { "type": "string" }, "captured_at": { "type": "string", "format": "date-time" } } },
+    "archetype": { "type": "string" },
+    "tags": { "type": "object", "properties": { "mood": { "type": "array", "items": { "type": "string" } }, "density": { "type": "string" }, "media": { "type": "string" }, "motion_intensity": { "enum": ["none", "subtle", "medium", "high"] } } },
+    "layout": {
+      "type": "object",
+      "description": "Keyed by breakpoint",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "container_width": { "type": "number" },
+          "padding": { "type": "object" },
+          "structure": { "type": "object", "description": "grid/flex tree" },
+          "boxes": { "type": "object", "additionalProperties": { "$ref": "#/$defs/box" } }
+        }
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "properties": {
+        "color": { "type": "object", "additionalProperties": { "type": "object", "properties": { "hex": { "type": "string" }, "role": { "type": "string" } } } },
+        "type": { "type": "object", "additionalProperties": { "type": "object", "properties": { "family_metrics": { "type": "object" }, "weight": { "type": "number" }, "size": { "type": "number" }, "line_height": { "type": "number" }, "tracking": { "type": "number" }, "case": { "type": "string" } } } },
+        "spacing": { "type": "array", "items": { "type": "number" } },
+        "radius": { "type": "array", "items": { "type": "number" } },
+        "shadow": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "elements": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "role": { "type": "string" }, "tag": { "type": "string" }, "styles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/valueWithToken" } }, "slot": { "type": "string" }, "children": { "type": "array" } } } },
+    "interactions": {
+      "type": "object",
+      "properties": {
+        "states": { "type": "array", "items": { "type": "object", "properties": { "element": { "type": "string" }, "state": { "enum": ["hover", "focus-visible", "active", "disabled", "selected", "expanded"] }, "delta": { "type": "object" }, "transition": { "$ref": "#/$defs/motion" } } } },
+        "motion": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/motion" }, { "type": "object", "properties": { "element": { "type": "string" } } }] } },
+        "widgets": { "type": "array", "items": { "type": "object", "properties": { "kind": { "enum": ["carousel", "accordion", "tabs", "marquee", "sticky", "modal", "menu", "video"] }, "behaviour": { "type": "object" } } } }
+      }
+    },
+    "accessibility": {
+      "type": "object",
+      "properties": {
+        "landmark": { "type": "string" },
+        "headings": { "type": "array", "items": { "type": "object", "properties": { "level": { "type": "integer" }, "element": { "type": "string" } } } },
+        "focus_order": { "type": "array", "items": { "type": "string" } },
+        "contrast": { "type": "array", "items": { "type": "object", "properties": { "element": { "type": "string" }, "ratio": { "type": "number" }, "passes": { "type": "boolean" } } } },
+        "issues": { "type": "array", "items": { "type": "object", "properties": { "rule": { "type": "string" }, "element": { "type": "string" }, "description": { "type": "string" } } } },
+        "fixes": { "type": "array", "items": { "type": "object", "properties": { "issue": { "type": "string" }, "fix": { "type": "string" } } } }
+      }
+    },
+    "content_slots": { "type": "array", "items": { "type": "object", "required": ["id", "type"], "properties": { "id": { "type": "string" }, "type": { "enum": ["eyebrow", "heading", "subheading", "body", "cta", "image", "video", "logo", "icon", "stat", "quote", "avatar", "price", "list"] }, "count": { "type": "integer" }, "length": { "type": "object", "properties": { "min": { "type": "integer" }, "ideal": { "type": "integer" }, "max": { "type": "integer" } } }, "aspect_ratio": { "type": "string" } } } },
+    "assets": { "type": "array", "items": { "type": "object", "properties": { "kind": { "type": "string" }, "description": { "type": "string" } } } },
+    "verification": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["pending", "passed", "needs-review"] },
+        "diff": { "type": "object", "additionalProperties": { "type": "object", "properties": { "pixel_pct": { "type": "number" }, "ssim": { "type": "number" } } } },
+        "rounds": { "type": "integer" }
+      }
+    }
+  }
+}
