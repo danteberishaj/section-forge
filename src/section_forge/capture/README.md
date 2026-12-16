@@ -1,6 +1,6 @@
-# @section-forge/capture
+# section_forge.capture
 
-Playwright-based CLI used by both skills.
+Playwright (Python) commands used by both skills: `uv run sf capture …`.
 
 | Command | Does |
 |---|---|

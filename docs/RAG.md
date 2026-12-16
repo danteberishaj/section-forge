@@ -7,7 +7,7 @@ The library has two jobs:
 
 ## Storage
 
-- `data/library.db` (SQLite): metadata, usage, fingerprints. Schema: [`packages/library/schema.sql`](../packages/library/schema.sql).
+- `data/library.db` (SQLite): metadata, usage, fingerprints. Schema: [`src/section_forge/library/schema.sql`](../src/section_forge/library/schema.sql).
 - `data/vectors/` (LanceDB): embeddings.
 - `data/captures/<section_id>/`: screenshots per breakpoint, raw capture JSON, spec JSON.
 
@@ -60,7 +60,7 @@ Applied in the build step to a spec, recorded in `usage` so they also count towa
 - Sections older than 90 days are re-checked (source still up? changed?) lazily when selected.
 - Crawl budget per run is capped (default 5 templates) to stay polite and fast.
 
-## MCP tools (packages/library)
+## MCP tools (section_forge.library)
 
 | Tool | Purpose |
 |---|---|

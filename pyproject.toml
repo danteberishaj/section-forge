@@ -1,0 +1,32 @@
+[project]
+name = "section-forge"
+version = "0.1.0"
+description = "Agent that builds Next.js websites by researching, reverse-engineering and recombining website sections"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "typer>=0.15",
+    "pillow>=11.2",
+    "numpy>=2.1",
+    "scikit-image>=0.25",
+    "playwright>=1.50",
+    "jsonschema>=4.23",
+    "pydantic>=2.10",
+]
+
+[project.scripts]
+sf = "section_forge.cli:app"
+
+[dependency-groups]
+dev = ["pytest>=8.3"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/section_forge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["browser: needs Playwright Chromium (uv run playwright install chromium)"]

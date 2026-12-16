@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "image-audit-fixture",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["packages/image-audit/test/serve.mjs", "4317"],
+      "name": "test-fixtures",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "python", "-m", "http.server", "4317", "-d", "tests/fixtures"],
       "port": 4317
     }
   ]

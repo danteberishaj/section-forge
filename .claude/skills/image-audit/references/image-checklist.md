@@ -1,6 +1,6 @@
 # Image Checklist
 
-✅ pass · ⚠️ warn (review) · ❌ fail (must fix). "Auto" = checked by `audit.mjs` / `rendered-audit.js`; "Eye" = you judge it by looking.
+✅ pass · ⚠️ warn (review) · ❌ fail (must fix). "Auto" = checked by `sf image-audit files` / `sf image-audit rendered`; "Eye" = you judge it by looking.
 
 ## File level
 

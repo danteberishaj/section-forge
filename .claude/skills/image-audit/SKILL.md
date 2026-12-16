@@ -9,9 +9,9 @@ Images decide whether a site looks premium or cheap more than any other single f
 
 **Read first:** `docs/design-principles.md` §6 (imagery), §8 (accessibility), §12 (performance), and `references/image-checklist.md`.
 
-**Tools** (in `packages/image-audit/`, see its README):
-- `node packages/image-audit/audit.mjs <files|dirs> [--manifest m.json] [--palette "#hex,…"] [--json]`: file-level checks
-- `packages/image-audit/rendered-audit.js`: in-page script for the built site (run via Playwright `page.evaluate` or a browser tool)
+**Tools** (Python, in `src/section_forge/image_audit/`, see its README):
+- `uv run sf image-audit files <files|dirs> [--manifest m.json] [--palette "#hex,…"] [--stage export] [--json]`: file-level checks
+- `uv run sf image-audit rendered <url> [--widths 390,768,1024,1440] [--json]`: opens the built page in Chromium at each width and runs the in-page checker (`rendered_audit.js`)
 
 ---
 
@@ -20,7 +20,7 @@ Images decide whether a site looks premium or cheap more than any other single f
 **Input:** the user's assets folder + the image needs of candidate sections (`content_slots` of type image/video/logo with aspect, min width, role, art direction).
 
 1. Write a manifest (`projects/<name>/plan/image-manifest.json`, schema `schemas/image-manifest.schema.json`) that maps each user file to its intended slot with `min_width`, `aspect`, `role`, `text_overlay`.
-2. Run `audit.mjs --manifest … --palette "<brand colours>" --json > plan/image-audit.json`.
+2. Run `uv run sf image-audit files --manifest … --palette "<brand colours>" --json > plan/image-audit.json`.
 3. **Look at every image yourself** (open the files) and judge what the script can't:
    - Does it do the slot's job (shows the product / proves the claim / sets the mood)?
    - Is the subject clear at the rendered size, especially at 390 px?
@@ -39,15 +39,15 @@ Images decide whether a site looks premium or cheap more than any other single f
 
 1. Apply the fixes agreed in fit mode: crops per breakpoint (art direction), focal points, colour harmonisation if needed (gentle grade toward the brand palette, never altering product UI colours).
 2. Export the final set: AVIF + WebP (+ JPEG fallback only if required), widths `[480, 768, 1024, 1440, 1920, 2560]` capped at the source width, sRGB, **metadata stripped** (EXIF/GPS removed), SVG for logos/icons (optimised, `currentColor` where monochrome).
-3. Re-run `audit.mjs` on the exported set; every file must pass weight budgets.
+3. Re-run `sf image-audit files --stage export` on the exported set; every file must pass weight budgets.
 4. Write alt text for each image from its job in context (not "image of…"; decorative → `alt=""`). Store it in the manifest.
 5. Confirm rights for every file (`owned`, `licensed` with licence reference, `generated`, `user-supplied`). Anything unknown is ❌ until the user confirms. Never use any image taken from a source template.
 
 ## Mode 3: Rendered (called in the site-builder QA gate)
 
-For each page at 390, 768, 1024, 1440 px (DPR 2):
-1. Load the page, scroll to the bottom slowly (to trigger lazy loading), scroll back to the top.
-2. Run `rendered-audit.js` and collect its JSON report.
+For each page, `uv run sf image-audit rendered <url>` checks 390, 768, 1024 and 1440 px at DPR 2:
+1. It loads the page, scrolls to the bottom in steps (to trigger lazy loading) and back to the top.
+2. It runs `rendered_audit.js` in the page and collects the JSON report.
 3. Fix every `fail`, review every `warn`:
    - missing/empty-meaningful alt, broken images
    - under-resolved (natural < rendered × DPR) or heavily oversized (> 2.5×) images

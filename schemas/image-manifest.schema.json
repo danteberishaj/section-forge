@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "image-manifest.schema.json",
   "title": "Image manifest",
-  "description": "Maps the user's image files to planned slots. Input to packages/image-audit/audit.mjs --manifest.",
+  "description": "Maps the user's image files to planned slots. Input to `sf image-audit files --manifest`.",
   "type": "object",
   "required": ["images"],
   "properties": {

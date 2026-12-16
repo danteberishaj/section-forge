@@ -49,32 +49,59 @@ section-forge/
 │     ├─ section-reverse-engineer/ # SKILL.md + references/ (measurement, interactions, a11y)
 │     └─ image-audit/              # SKILL.md + references/ (image checklist)
 ├─ docs/design-principles.md       # the design standard all skills use
-├─ packages/
-│  ├─ capture/      # Playwright: crawl, segment, extract, record interactions, screenshot, diff
-│  ├─ image-audit/  # file-level (sharp) + rendered (in-page) image checks — working
-│  └─ library/      # RAG store + MCP server (search_sections, get_spec, record_usage, …)
-├─ schemas/         # JSON Schemas: content brief, section spec, section plan
-├─ templates/app/   # base scaffold for generated sites
+├─ pyproject.toml   # Python project (uv); `sf` command line
+├─ src/section_forge/
+│  ├─ cli.py        # `sf capture …`, `sf image-audit …`
+│  ├─ capture/      # Playwright: crawl, segment, measure, record interactions, screenshot, verify
+│  ├─ image_audit/  # file checks (Pillow/numpy) + rendered checks (rendered_audit.js in Chromium) — working
+│  ├─ library/      # RAG store + MCP server (search_sections, get_spec, record_usage, …)
+│  └─ agent/        # Claude Agent SDK runner for the site-builder (M5)
+├─ tests/           # pytest; tests/fixtures/ holds local pages with planted cases
+├─ schemas/         # JSON Schemas: brief, section spec, section plan, image manifest
+├─ templates/app/   # Next.js scaffold for generated sites
 ├─ data/            # local library (gitignored): sqlite db, vectors, screenshots
 └─ projects/        # generated sites (gitignored, each its own repo)
 ```
 
+### Two languages, on purpose
+
+- **The agent and its tools are Python** (3.12+, managed with uv).
+- **The websites it generates are Next.js** (TypeScript). Node is needed only to build and check those sites.
+- JavaScript also appears inside the agent where it must: code evaluated in the browser page (`rendered_audit.js`, capture extractors).
+
 ### Runtime
 
-- **Harness:** Claude Code / Claude Agent SDK. Skills are `SKILL.md` folders; the library is an MCP server; capture is a CLI the skills call. This keeps it runnable locally first.
+- **Harness:** Claude Agent SDK for Python. It loads the skills (`.claude/skills/*/SKILL.md`), the site-builder agent and MCP servers, and gives the agent file and shell tools to write and build Next.js projects. Capture and image checks are `sf` commands the skills call.
 - **Model:** `claude-opus-5-5` for planning, spec writing and building; cheaper subagents (e.g. `claude-haiku-5-5`) for bulk section tagging / captioning during crawls.
 - **Later (M7):** move to hosted agents (Claude Managed Agents) with the capture engine in the session container and the library as a remote MCP server.
 
-### Tech choices (defaults, open to change)
+### Tech choices
 
-| Concern | Default | Why |
+**Agent (Python)**
+
+| Concern | Choice | Why |
 |---|---|---|
-| Capture | Playwright (Chromium) | Computed styles, a11y snapshot, Web Animations API, tracing, screenshots |
-| Visual diff | pixelmatch + SSIM | Pixel-level and perceptual check of rebuilt sections |
-| A11y audit | axe-core + Playwright keyboard walk | Automated + focus-order verification |
+| Environment | uv, Python 3.13 | One tool for Python versions, deps and lockfile |
+| Agent framework | Claude Agent SDK (Python) | Skills, subagents, MCP, file/shell tools built in |
+| Capture | Playwright for Python (Chromium) | Computed styles, a11y snapshot, CDP pseudo-states, Web Animations API, screenshots at any DPR |
+| A11y audit | axe-core injected via Playwright + keyboard walk | Automated + focus-order verification |
+| Visual diff | Pillow + numpy + scikit-image (SSIM) | Pixel-level and perceptual check of rebuilt sections |
+| Image checks | Pillow + numpy (files), `rendered_audit.js` (pages) | See `src/section_forge/image_audit/README.md` |
 | Library store | SQLite (metadata) + LanceDB (vectors) | Local, zero-ops, file-based |
+| Library API | MCP server, official `mcp` Python SDK | The agent queries it as tools |
 | Embeddings | Voyage multimodal (screenshot + spec text); local fallback | Search by look *and* by structure |
-| Generated app | Vite + React + TypeScript + Tailwind + Motion | Fast, common, easy to port to Next.js |
+| CLI / validation / tests | Typer, Pydantic + jsonschema, pytest | |
+
+**Generated websites (Next.js)**
+
+| Concern | Choice | Why |
+|---|---|---|
+| Framework | Next.js (App Router) + TypeScript | Routing, metadata, image and font optimisation built in |
+| Styling | Tailwind CSS with design tokens as CSS variables | Tokens from design-system synthesis map 1:1 |
+| Motion | Motion (+ CSS where enough) | Springs/stagger with reduced-motion support |
+| Images | `next/image` | srcset, lazy loading, LCP `priority`, explicit sizes → matches image-audit rules |
+| Fonts | `next/font` (self-hosted) | No layout shift; licensed or open fonts only |
+| QA | Playwright (from Python) + axe + Lighthouse CLI | Same tools as capture |
 
 ## 4. Skill 1: Design Research
 
@@ -136,7 +163,7 @@ Full detail in [RAG.md](RAG.md).
 
 ## 10. Open questions
 
-1. Generated-site stack: Vite + React (default) or Next.js / Astro?
+1. ~~Generated-site stack~~: decided, Next.js (agent in Python).
 2. Embeddings provider: Voyage (hosted) or fully local?
 3. Should the user approve the section plan before reverse-engineering starts (default: yes)?
 4. Novelty threshold and how far back to compare (all builds, or per client)?
