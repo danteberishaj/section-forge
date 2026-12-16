@@ -108,3 +108,12 @@ def image_rendered_cmd(
 
 if __name__ == "__main__":
     app()
+
+
+def _register_palette() -> None:
+    from section_forge.palette.cli import palette_app
+
+    app.add_typer(palette_app, name="palette")
+
+
+_register_palette()
