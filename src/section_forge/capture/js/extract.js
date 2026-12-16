@@ -12,10 +12,12 @@
     'rowGap', 'columnGap', 'flexGrow', 'flexShrink', 'flexBasis', 'order',
     'gridTemplateColumns', 'gridTemplateRows', 'gridTemplateAreas', 'gridColumn', 'gridRow', 'gridAutoFlow',
     'overflowX', 'overflowY', 'aspectRatio', 'objectFit', 'objectPosition'];
-  const VISUAL = ['backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundPosition',
+  const VISUAL = ['backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat',
+    'backgroundClip', 'backgroundOrigin', 'maskImage', 'webkitMaskImage', 'maskSize', 'maskPosition', 'maskRepeat',
     'opacity', 'mixBlendMode', 'backdropFilter', 'filter', 'transform', 'transformOrigin', 'clipPath',
     'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
-    'borderTopStyle', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+    'borderTopStyle', 'borderRightStyle', 'borderBottomStyle', 'borderLeftStyle',
+    'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
     'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius',
     'boxShadow', 'outlineStyle', 'outlineWidth', 'outlineColor', 'outlineOffset', 'cursor',
     'transitionProperty', 'transitionDuration', 'transitionTimingFunction', 'transitionDelay',
@@ -38,7 +40,9 @@
     H4: 'heading', H5: 'heading', H6: 'heading', FORM: 'form', INPUT: 'textbox', SECTION: 'region', FIGURE: 'figure', BLOCKQUOTE: 'blockquote' };
 
   const rootRect = root.getBoundingClientRect();
-  const r05 = v => Math.round(v * 2) / 2;
+  // Boxes on Chrome's own layout grid (1/64 px, exact in JSON): coarser rounding moves edges that sit near a
+  // device-pixel boundary by a whole device pixel when rebuilt.
+  const r05 = v => Math.round(v * 64) / 64;
   const box = el => {
     const r = el.getBoundingClientRect();
     return { x: r05(r.left - rootRect.left), y: r05(r.top - rootRect.top), w: r05(r.width), h: r05(r.height) };
@@ -61,7 +65,15 @@
     let overImage = false;
     const layers = [];
     let base = null;
+    const r0 = el.getBoundingClientRect();
+    const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
     for (let e = el; e; e = e.parentElement) {
+      if (e !== el && e !== document.documentElement && e !== document.body) {
+        // An ancestor only paints behind the element if its box covers it (absolute children, zero-height or
+        // display:contents wrappers don't).
+        const r = e.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0 || cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) continue;
+      }
       const cs = getComputedStyle(e);
       if (cs.backgroundImage && cs.backgroundImage !== 'none') overImage = true;
       const c = parseColor(cs.backgroundColor);
@@ -98,7 +110,33 @@
   const hidden = [];
   const fontsUsed = new Set();
 
+  // ::before / ::after that paint something (offset "3D" edges, connector ticks, divider lines, overlays).
+  // Positioned pseudos get a pre-transform box from their resolved offsets; their transform is kept separately.
+  const pseudos = el => {
+    const out = [];
+    const pr = el.getBoundingClientRect();
+    const ecs = getComputedStyle(el);
+    for (const ps of ['::before', '::after']) {
+      const cs = getComputedStyle(el, ps);
+      if (!cs.content || cs.content === 'none' || cs.content === 'normal' || cs.display === 'none') continue;
+      if (!hasVisual(cs) || !['absolute', 'fixed'].includes(cs.position)) continue;
+      const n = v => parseFloat(v) || 0;
+      const extra = cs.boxSizing === 'border-box' ? 0 : 1;
+      const w = n(cs.width) + extra * (n(cs.paddingLeft) + n(cs.paddingRight) + n(cs.borderLeftWidth) + n(cs.borderRightWidth));
+      const h = n(cs.height) + extra * (n(cs.paddingTop) + n(cs.paddingBottom) + n(cs.borderTopWidth) + n(cs.borderBottomWidth));
+      if (w <= 0 || h <= 0) continue;
+      const left = pr.left + n(ecs.borderLeftWidth) + (cs.left !== 'auto' ? n(cs.left) : pr.width - n(ecs.borderLeftWidth) - n(ecs.borderRightWidth) - n(cs.right) - w);
+      const top = pr.top + n(ecs.borderTopWidth) + (cs.top !== 'auto' ? n(cs.top) : pr.height - n(ecs.borderTopWidth) - n(ecs.borderBottomWidth) - n(cs.bottom) - h);
+      const styles = { ...pick(cs, LAYOUT), ...pick(cs, VISUAL) };
+      out.push({ id: el.dataset.sfId + ps, tag: ps, pseudo: true,
+        box: { x: r05(left - rootRect.left), y: r05(top - rootRect.top), w: r05(w), h: r05(h) }, styles });
+    }
+    return out;
+  };
+
+  let lateId = 0;
   function visit(el, isRoot) {
+    if (!el.dataset.sfId) el.dataset.sfId = 'late' + (++lateId);  // rendered after ids were assigned
     const cs = getComputedStyle(el);
     if (!isRoot && isHidden(el, cs)) { hidden.push(el.dataset.sfId); return []; }
 
@@ -110,13 +148,32 @@
       el.hasAttribute('role') || el.hasAttribute('tabindex') || hasVisual(cs) ||
       ((cs.display.includes('flex') || cs.display.includes('grid')) && visibleKids.length >= 2) ||
       cs.position === 'absolute' || cs.position === 'fixed' || cs.position === 'sticky' ||
-      cs.animationName !== 'none' || cs.transform !== 'none';
+      cs.animationName !== 'none' || cs.transform !== 'none' ||
+      cs.overflowX !== 'visible' || cs.overflowY !== 'visible';   // clipping containers (marquee viewports, collapsed panels)
+    const pseudoNodes = isMedia ? [] : pseudos(el);
 
     const children = [];
     if (!isMedia) for (const c of el.children) children.push(...visit(c, false));
-    if (!meaningful) return children; // pass-through wrapper
+    if (!meaningful && !pseudoNodes.length) return children; // pass-through wrapper
 
     const node = { id: el.dataset.sfId, tag: tag.toLowerCase(), box: box(el) };
+    // Rotated / scaled / skewed elements (diamond markers, chevrons, tilted badges, rotated icon circles): `box` is the
+    // transformed bounding box; `pre` is the layout box before the transform, so a rebuild can place it and apply the
+    // transform. Children keep their own measured (on-screen) boxes.
+    if (cs.transform !== 'none') {
+      const v = cs.transform.startsWith('matrix(') ? cs.transform.slice(7, -1).split(',').map(Number) : null;
+      const linear = !v || Math.abs(v[0] - 1) > 1e-3 || Math.abs(v[1]) > 1e-3 || Math.abs(v[2]) > 1e-3 || Math.abs(v[3] - 1) > 1e-3;
+      if (linear) {
+        const keep = k => [el.style.getPropertyValue(k), el.style.getPropertyPriority(k)];
+        const [tr, trp] = keep('transform'), [tn, tnp] = keep('transition');
+        el.style.setProperty('transition', 'none', 'important');
+        el.style.setProperty('transform', 'none', 'important');
+        node.pre = box(el);
+        if (tr) el.style.setProperty('transform', tr, trp); else el.style.removeProperty('transform');
+        void el.offsetWidth;  // apply the restore before transitions come back, so nothing animates
+        if (tn) el.style.setProperty('transition', tn, tnp); else el.style.removeProperty('transition');
+      }
+    }
     const role = el.getAttribute('role') || IMPLICIT_ROLE[tag];
     if (role) node.role = role;
     if (/^H[1-6]$/.test(tag)) node.level = Number(tag[1]);
@@ -146,10 +203,14 @@
       node.media = { kind: 'video', autoplay: el.autoplay, muted: el.muted, loop: el.loop, controls: el.controls, poster: !!el.poster };
     } else if (el instanceof SVGSVGElement) {
       node.media = { kind: 'svg', viewBox: el.getAttribute('viewBox'), title: el.querySelector('title')?.textContent || null };
+    } else if (tag === 'CANVAS' || tag === 'IFRAME') {
+      node.media = { kind: tag.toLowerCase() };
     } else if (cs.backgroundImage.includes('url(')) {
       node.media = { kind: 'background', src: (cs.backgroundImage.match(/url\("?([^")]+)/)?.[1] || '').split('/').pop().split('?')[0] };
     }
-    if (children.length) node.children = children;
+    const before = pseudoNodes.filter(p => p.tag === '::before'), after = pseudoNodes.filter(p => p.tag === '::after');
+    const kids = [...before, ...children, ...after];
+    if (kids.length) node.children = kids;
     return [node];
   }
 
@@ -157,7 +218,8 @@
   const docEl = document.documentElement;
   return {
     viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
-    section: { x: r05(rootRect.left + scrollX), y: r05(rootRect.top + scrollY), w: r05(rootRect.width), h: r05(rootRect.height) },
+    section: { x: r05(rootRect.left + scrollX), y: r05(rootRect.top + scrollY), w: r05(rootRect.width), h: r05(rootRect.height),
+      background: hex(effectiveBg(root).color) },
     tree,
     hidden,
     fonts: {

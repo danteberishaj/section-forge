@@ -117,3 +117,12 @@ def _register_palette() -> None:
 
 
 _register_palette()
+
+
+def _register_spec() -> None:
+    from section_forge.spec.cli import spec_app
+
+    app.add_typer(spec_app, name="spec")
+
+
+_register_spec()

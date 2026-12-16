@@ -64,8 +64,8 @@
         "landmark": { "type": "string" },
         "headings": { "type": "array", "items": { "type": "object", "properties": { "level": { "type": "integer" }, "element": { "type": "string" } } } },
         "focus_order": { "type": "array", "items": { "type": "string" } },
-        "contrast": { "type": "array", "items": { "type": "object", "properties": { "element": { "type": "string" }, "ratio": { "type": "number" }, "passes": { "type": "boolean" } } } },
-        "issues": { "type": "array", "items": { "type": "object", "properties": { "rule": { "type": "string" }, "element": { "type": "string" }, "description": { "type": "string" } } } },
+        "contrast": { "type": "array", "items": { "type": "object", "properties": { "element": { "type": "string" }, "ratio": { "type": "number" }, "passes": { "type": ["boolean", "null"], "description": "null: not decidable from the DOM (text over an image); check in image-audit rendered mode" } } } },
+        "issues": { "type": "array", "items": { "type": "object", "properties": { "rule": { "type": "string" }, "element": { "type": ["string", "null"], "description": "null: concerns the whole section" }, "description": { "type": "string" } } } },
         "fixes": { "type": "array", "items": { "type": "object", "properties": { "issue": { "type": "string" }, "fix": { "type": "string" } } } }
       }
     },

@@ -41,6 +41,7 @@ class CaptureOptions:
     entrance_ms: int = 2000
     sample_interval_ms: int = 40
     scroll_steps: int = 11
+    wireframe: bool = True
 
 
 @dataclass
@@ -85,6 +86,43 @@ def _settle(page: Page, ms: int = 400) -> None:
     page.wait_for_timeout(ms)
 
 
+def _wait_stable(page: Page, selector: str, timeout_ms: int = 5000, interval_ms: int = 150) -> bool:
+    """Wait until no element box in the section moves between two samples (appear effects replay after a resize)."""
+    js = """sel => { const r = document.querySelector(sel); if (!r) return '';
+        return [r, ...r.querySelectorAll('*')].map(e => { const b = e.getBoundingClientRect();
+            return [b.x, b.y, b.width, b.height, getComputedStyle(e).opacity].map(v => Math.round(v * 4)).join(','); }).join(';'); }"""
+    last, steady, waited = None, 0, 0
+    while waited < timeout_ms:
+        cur = page.evaluate(js, selector)
+        steady = steady + 1 if cur == last else 0
+        if steady >= 2:
+            return True
+        last = cur
+        page.wait_for_timeout(interval_ms)
+        waited += interval_ms
+    return False
+
+
+def _freeze(page: Page) -> bool:
+    """Stop the page at one frame: timers and rAF (Playwright clock) and CSS/WAAPI animations. Extraction and both
+    screenshots then see the same state, even on sections that animate forever (tickers, chat loops, carousels)."""
+    clock_ok = True
+    try:
+        # Playwright (Python) reads a number as *seconds*; Date.now() is ms.
+        page.clock.pause_at((page.evaluate("Date.now()") + 1) / 1000)
+    except Exception:  # clock not installed or page refuses: animations are still paused below
+        clock_ok = False
+    page.evaluate("""() => { window.__sfPaused = document.getAnimations().filter(a => a.playState === 'running');
+                             window.__sfPaused.forEach(a => a.pause()); }""")
+    return clock_ok
+
+
+def _unfreeze(page: Page, clock_ok: bool) -> None:
+    page.evaluate("() => { (window.__sfPaused || []).forEach(a => a.play()); window.__sfPaused = []; }")
+    if clock_ok:
+        page.clock.resume()
+
+
 def capture_section(url: str, selector: str, out_dir: str | Path = "data/captures", options: CaptureOptions | None = None) -> CaptureResult:
     o = options or CaptureOptions()
     if o.respect_robots:
@@ -114,6 +152,10 @@ def capture_section(url: str, selector: str, out_dir: str | Path = "data/capture
         ctx.add_init_script(helpers)
         page = ctx.new_page()
         page.set_default_timeout(o.timeout_ms)
+        try:
+            page.clock.install()  # time still flows; lets _freeze stop timers and rAF later
+        except Exception:
+            pass
         page.goto(url, wait_until="networkidle")
         if page.locator(selector).count() == 0:
             browser.close()
@@ -167,14 +209,32 @@ def capture_section(url: str, selector: str, out_dir: str | Path = "data/capture
             page.set_viewport_size({"width": bp, "height": VIEWPORT_HEIGHT.get(bp, 900)})
             _scroll_section_into_view(page, selector)
             _settle(page, 600)
+            # Element screenshots scroll their target into view first; do that scroll now, so scroll-linked styles
+            # (word reveals, parallax) are the same when extracted as when screenshotted and wireframed.
+            page.locator(selector).first.scroll_into_view_if_needed()
+            _settle(page, 300)
             page.evaluate("sel => window.__sf.assignIds(sel)", selector)  # variants re-render on resize
+            stable = _wait_stable(page, selector)
+            clock_ok = _freeze(page)
+            scroll_y = page.evaluate("scrollY")
             snap = page.evaluate(extract, {"selector": selector})
+            snap["stable"] = stable
             snap["tokens"] = analysis.summarise_tokens(snap["tree"])
             if o.a11y:
                 snap["aria_snapshot"] = page.locator(selector).first.aria_snapshot()
             shot = shots / f"{bp}.png"
-            page.locator(selector).first.screenshot(path=str(shot), animations="disabled")
+            page.locator(selector).first.screenshot(path=str(shot), animations="allow")  # frozen: no reset to frame 0
             snap["screenshot"] = str(shot.relative_to(base)).replace("\\", "/")
+            if o.wireframe:
+                wire = _js("wireframe.js")
+                page.evaluate(wire, {"selector": selector, "on": True, "bg": (snap.get("section") or {}).get("background")})
+                wshot = shots / f"wire-{bp}.png"
+                page.locator(selector).first.screenshot(path=str(wshot), animations="allow")
+                page.evaluate(wire, {"selector": selector, "on": False})
+                snap["wireframe"] = str(wshot.relative_to(base)).replace("\\", "/")
+            snap["scroll"] = {"extract": scroll_y, "screenshots": page.evaluate("scrollY")}
+            _unfreeze(page, clock_ok)
+            snap["frozen"] = {"clock": clock_ok}
             data["breakpoints"][str(bp)] = snap
 
         # ---- interaction states (first breakpoint) ----

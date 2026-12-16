@@ -161,7 +161,7 @@ Full detail in [RAG.md](RAG.md).
 | M2 | Library + MCP | `section-library` MCP (search_sections, get_spec, upsert_section, rate_section, check_novelty, record_usage, coverage_report) on local data, tested in-process and over stdio, smoke-tested with live Framer crawls (done) |
 | M3 | Design Research skill | `sf research` turns a brief into slots, searches the library, crawls only while slots have gaps, and writes a schema-valid section plan + approval doc; run live on `examples/briefs/paceline.json` from an empty library (done) |
 | M3.5 | Colour Palette skill | `sf palette` researches palettes (Design Seeds feed, library templates, user-saved pins), scores them against the brief's tone and writes WCAG-checked colour roles; run live on Paceline (done) |
-| M4 | Reverse-Engineer skill | Produces specs that pass the rebuild + diff loop on 20 sample sections |
+| M4 | Reverse-Engineer skill | `sf spec run` captures each section, builds a schema-valid spec and verifies it with a grey-box rebuild + wireframe diff; 20 live Framer sections from 9 templates (nav, hero, logos, about, features, process, stats, testimonials, integrations, pricing, FAQ, CTA, footer) pass at all 4 breakpoints in one run, first round (worst: edge 0.05 %, tile 14 %, SSIM 0.992 vs 1 % / 20 % / 0.98) (done) |
 | M5 | Builder | End-to-end: brief → running site passing the QA gate |
 | M6 | Diversity + evals | 10 briefs in the same category → pairwise fingerprint distance above threshold; human review rubric |
 | M7 | Hosting | Runs as a hosted agent; library as remote MCP |

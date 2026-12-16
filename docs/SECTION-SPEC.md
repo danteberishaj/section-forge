@@ -16,7 +16,7 @@ A section spec is the output of the Reverse-Engineer skill and the input to the 
 | `ratios` | Proportions that carry the look (type scale, heading/body, padding/container, media/text) | Derived from measurements |
 | `critique` | Why it works (preserve), what to improve, re-skin risks | Review against `docs/design-principles.md` |
 | `assets` | Kinds of media used (never the files themselves) | Recorded as descriptions only |
-| `verification` | Rebuild diff per breakpoint, status `passed` / `needs-review` | Rebuild → screenshot → pixelmatch + SSIM |
+| `verification` | Grey-box diff per breakpoint, status `passed` / `needs-review`, rounds | `sf spec verify`: grey-box from the spec → wireframe → edge map, worst tile and SSIM against the source wireframe |
 
 ## Rules
 

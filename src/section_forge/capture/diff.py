@@ -48,6 +48,8 @@ class DiffResult:
     size_a: tuple[int, int]
     size_b: tuple[int, int]
     size_mismatch: bool
+    tile_edge_pct: float = 0.0   # worst local edge mismatch: % of edge pixels off in the worst tile
+    tile: tuple[int, int, int] | None = None  # (x, y, size) of that tile, in image pixels
 
     def passed(self, max_edge_pct: float = 3.0, min_ssim: float = 0.90) -> bool:
         return self.edge_pct <= max_edge_pct and self.ssim >= min_ssim
@@ -66,7 +68,11 @@ def _pad(img: Image.Image, size: tuple[int, int]) -> np.ndarray:
     return np.asarray(canvas, dtype=np.float32)
 
 
-def compare(a_path: str | Path, b_path: str | Path, diff_out: str | Path | None = None, threshold: float = 0.1) -> DiffResult:
+def compare(a_path: str | Path, b_path: str | Path, diff_out: str | Path | None = None, threshold: float = 0.1,
+            tolerance_px: int = 1, tile_px: int = 96) -> DiffResult:
+    """tolerance_px: how far (in image pixels) an edge may move and still count as lined up.
+    tile_px: side of the square tiles used for the local (worst-tile) edge check; whole-image percentages dilute a
+    single moved or missing element in a large section."""
     a, b = _load(a_path), _load(b_path)
     size = (max(a.width, b.width), max(a.height, b.height))
     A, B = _pad(a, size), _pad(b, size)
@@ -76,16 +82,19 @@ def compare(a_path: str | Path, b_path: str | Path, diff_out: str | Path | None 
     changed = dist > threshold
     pixel_pct = float(changed.mean() * 100)
 
-    # Layout diff on edge maps, tolerant to 1 px of anti-aliasing.
+    # Layout diff on edge maps, tolerant to `tolerance_px` of anti-aliasing / sub-pixel placement.
     ga, gb = A.mean(axis=2) / 255, B.mean(axis=2) / 255
     ea, eb = sobel(ga) > 0.1, sobel(gb) > 0.1
     def dilate(m):
-        out = m.copy()
-        out[1:, :] |= m[:-1, :]; out[:-1, :] |= m[1:, :]; out[:, 1:] |= m[:, :-1]; out[:, :-1] |= m[:, 1:]
-        return out
+        for _ in range(max(1, tolerance_px)):
+            out = m.copy()
+            out[1:, :] |= m[:-1, :]; out[:-1, :] |= m[1:, :]; out[:, 1:] |= m[:, :-1]; out[:, :-1] |= m[:, 1:]
+            m = out
+        return m
     edges = ea | eb
     mismatched = (ea & ~dilate(eb)) | (eb & ~dilate(ea))
     edge_pct = float(mismatched.sum() / max(1, edges.sum()) * 100)
+    tile_pct, tile = _worst_tile(mismatched, edges, tile_px)
 
     ssim = structural_similarity(ga, gb)
 
@@ -94,4 +103,25 @@ def compare(a_path: str | Path, b_path: str | Path, diff_out: str | Path | None 
         vis[changed] = [255, 0, 80]
         Image.fromarray(vis).save(diff_out)
 
-    return DiffResult(round(pixel_pct, 3), round(edge_pct, 3), round(ssim, 4), a.size, b.size, a.size != b.size)
+    return DiffResult(round(pixel_pct, 3), round(edge_pct, 3), round(ssim, 4), a.size, b.size, a.size != b.size,
+                      round(tile_pct, 2), tile)
+
+
+def _worst_tile(mismatched: np.ndarray, edges: np.ndarray, size: int) -> tuple[float, tuple[int, int, int] | None]:
+    """Worst mismatch % over half-overlapping tiles holding enough edge pixels to judge (≥ size/2)."""
+    H, W = edges.shape
+    step = max(1, size // 2)
+    worst, at = 0.0, None
+    sm = np.pad(mismatched, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+    se = np.pad(edges, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+    for y in range(0, max(1, H - size + step), step):
+        for x in range(0, max(1, W - size + step), step):
+            y2, x2 = min(H, y + size), min(W, x + size)
+            e = se[y2, x2] - se[y, x2] - se[y2, x] + se[y, x]
+            if e < size // 2:
+                continue
+            m = sm[y2, x2] - sm[y, x2] - sm[y2, x] + sm[y, x]
+            pct = m / e * 100
+            if pct > worst:
+                worst, at = float(pct), (x, y, size)
+    return worst, at

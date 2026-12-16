@@ -182,12 +182,14 @@ def capture_tags(data: dict) -> list[str]:
     return tags
 
 
-def ingest_capture(lib: Library, capture_dir: str | Path, archetype: str | None = None) -> str:
-    """Add or upgrade a section from `sf capture section` output (depth → captured)."""
+def ingest_capture(lib: Library, capture_dir: str | Path, archetype: str | None = None, section_id_: str | None = None) -> str:
+    """Add or upgrade a section from `sf capture section` output (depth → captured).
+
+    section_id_: the library row this capture belongs to (the page may have redirected, changing the URL-derived id)."""
     capture_dir = Path(capture_dir)
     data = json.loads((capture_dir / "capture.json").read_text(encoding="utf-8"))
     meta = data["meta"]
-    sec_id = section_id(meta["url"], meta["selector"])
+    sec_id = section_id_ or section_id(meta["url"], meta["selector"])
     old = lib.section(sec_id)
     sid = old["source_site_id"] if old else upsert_source(lib, meta["url"], {"name": meta.get("title")})
     bps = data["breakpoints"]
@@ -195,7 +197,7 @@ def ingest_capture(lib: Library, capture_dir: str | Path, archetype: str | None 
     tree = bps[widest]["tree"]
     outline = (old or {}).get("outline") or outline_from_tree(tree)
     _upsert_section(lib, {
-        "source_site_id": sid, "page_url": meta["url"], "selector": meta["selector"], "position": (old or {}).get("position"),
+        "source_site_id": sid, "page_url": (old or {}).get("page_url") or meta["url"], "selector": meta["selector"], "position": (old or {}).get("position"),
         "archetype": archetype or (old or {}).get("archetype") or "unknown",
         "archetype_by": "manual" if archetype else (old or {}).get("archetype_by"),
         "name": (old or {}).get("name"), "heading": outline.get("heading"),

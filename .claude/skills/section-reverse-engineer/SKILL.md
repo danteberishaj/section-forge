@@ -26,6 +26,16 @@ You are a **forensic designer**: you measure what is there precisely, explain *w
 ## Step 1: Reuse check
 `get_spec(section_id)`. If a spec exists with `verification.status = passed` and the source's `content_hash` is unchanged, reuse it and go to the next section. Re-run the critique (step 6) anyway, because the fit notes for this project may differ.
 
+## Steps 2–9 in one command
+```
+uv run sf spec run --plan projects/<name>/plan/section-plan.json     # or: uv run sf spec run <section_id> …
+```
+For each section it captures (step 2), builds `spec.json` (steps 3–7, machine part), verifies it (step 9) and stores it
+(step 10). Re-run with `--recapture` to ignore an existing capture. Single steps: `sf spec build <capture_dir>`,
+`sf spec verify <capture_dir>`, `sf spec validate <spec.json>`. The command does the measuring; **you** still write the
+layout intent (step 3), check motion against §7 (step 5), resolve a11y issues (step 6), add art direction (step 7) and
+write the critique (step 8) into the generated spec.
+
 ## Step 2: Deep capture
 ```
 uv run sf capture section <url> -s "<css>"            # selector from the crawl's sections.json
@@ -36,6 +46,16 @@ Defaults: breakpoints 1440,1024,768,390 at DPR 2; states, motion, a11y and 320/1
 - **A11y (1440):** keyboard Tab order through the section with `:focus-visible` style deltas, axe-core violations and incomplete checks.
 - **Motion (1440):** entrance effects (scrolls in like a reader and samples every 40 ms: from → to, start, duration and a progress curve to fit easing), scroll-linked effects (11 samples from entering to leaving the viewport; loops excluded), and every CSS/WAAPI animation with exact keyframes, duration, delay, easing and iterations.
 - **Stress:** overflow at 320 px (with screenshot) and 1920 px.
+- **Wireframe (per breakpoint):** `screenshots/wire-<bp>.png`, the section with text replaced by ink blocks (content box
+  in the text colour), raster media by flat grey, SVG and full-section backdrops by outlines; solid fills and borders
+  are redrawn from the measured boxes (so composited-layer pixel snapping can't move them); gradients, radii, shadows
+  and painted `::before/::after` stay; masks and gradient-clipped text are stripped; ink and media are clipped to their
+  ancestors' overflow. Everything outside the section is hidden. This is what
+  step 9 compares against, so verifying never re-crawls the source.
+
+Each breakpoint is extracted and screenshotted **frozen** (timers, rAF and CSS/WAAPI animations paused) and already
+scrolled where the element screenshot will scroll, so tree, screenshot and wireframe show the same frame even on
+sections that animate forever or reveal on scroll.
 
 Not captured yet: font metrics (x-height, cap height) and `:disabled`/`[aria-expanded]` states. Measure those from the screenshots and DOM when the section needs them.
 
@@ -74,20 +94,30 @@ Write a short design critique into `specs.md` and `spec.notes`, using the design
 - **Re-skin risks:** what will break when brand tokens change (e.g. "relies on a dark photo for contrast; with a light brand image needs a scrim").
 
 ## Step 9: Verify
-Build a **grey-box** version from the spec (placeholder text with matching lengths, neutral colours, grey image boxes at the right aspect), serve it locally, then:
-```
-uv run sf capture verify data/captures/<id> http://localhost:3000/greybox/<id> -s "<css>"
-```
-It captures the rebuild exactly like the source and writes `verify/verify-report.json` plus `diff-<bp>.png` (exit 1 on fail). Pass criteria:
-- Layout diff (Sobel edge maps) < **3%** and SSIM ≥ **0.90** at every breakpoint
-- Element boxes within **±2 px** (or ±1% of container width) of the source
-- Animation durations and delays within **±10%**, same easing (automated). Hover/focus deltas and their timing: compare `states` in both capture.json files (not automated yet)
+`sf spec run` does this; on its own: `uv run sf spec verify data/captures/<id>`.
+It renders a **grey-box** of the spec at every breakpoint (each recorded element absolutely positioned at its box with
+its recorded colours, borders, radii, shadows and opacity, placeholder text, neutral media boxes, painted pseudo-elements
+with their transforms), runs the same wireframe script on it and diffs it against the source's wireframe. It writes
+`verify/greybox-<bp>.html`, `verify/wire-<bp>.png`, `verify/diff-<bp>.png` and `verify/verify-report.json`.
+Pass criteria, every breakpoint (edges may move 1 CSS px):
+- layout-edge mismatch ≤ **1%** of edge pixels over the whole section,
+- worst 48×48 CSS px tile ≤ **20%** (whole-image numbers hide one moved or missing element in a big section),
+- SSIM ≥ **0.98**, and section size within 2 px.
 
-If a check fails, fix the spec and repeat (max 4 rounds), else mark `needs-review` with the diff images. The grey-box rebuild is for verification only and is never shipped.
+A 4 px nudge, a dropped element, a wrong radius or a wrong background each fail (tested).
+
+**What this proves:** the spec recorded every visible element of the section, with the right box, colour and shape at
+each breakpoint. **What it does not prove:** that the flex/grid rules alone reproduce those boxes. The builder
+recreates layout from the rules in `layout.<bp>.structure`, and the QA gate compares the built section with
+`sf capture verify` against the same source capture.
+
+If it fails, `sf spec run` re-captures once (late content, animations). Still failing → `needs-review`: open
+`diff-<bp>.png` and `greybox-<bp>.html`, fix the cause (often an element the capture missed, or a source that changes
+between frames), and never loosen the thresholds to make a section pass. The grey-box is never shipped.
 
 ## Step 10: Store
 - After step 2: `upsert_section(capture_dir=data/captures/<id>, archetype=<slot>)` → the section becomes `captured`, gains motion/type tags and gets vectors.
-- After step 9 passes: `upsert_section(section_id, verify_report=<capture>/verify/verify-report.json, spec_path=<spec.json>)` → `verified`. A failed report is not marked.
+- After step 9 passes: `upsert_section(section_id, verify_report=<capture>/verify/verify-report.json, spec_path=<spec.json>)` → `verified`. A failed report is not marked. (`sf spec run` does both.)
 
 ---
 

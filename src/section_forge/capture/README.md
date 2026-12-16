@@ -6,9 +6,11 @@ Playwright (Python, Chromium) commands used by both skills: `uv run sf capture �
 |---|---|---|
 | `crawl --list trending,best [--category agency] --max-templates 5 [--skip slugs]` | Framer marketplace list → template pages → "Show Preview" site → segment + shallow capture | `data/crawls/<run>/index.json`, `<slug>/sections.json`, `<slug>/section-NN-<archetype>.png` |
 | `segment <url>` | Split one page into sections (selector, archetype guess, outline, box) + a screenshot each | `data/segments/<id>/` |
-| `section <url> -s <css>` | Deep capture at 1440/1024/768/390: element tree, styles, tokens, contrast, hover/active/focus deltas with measured timing, keyboard order, axe, aria snapshot, entrance/scroll/WAAPI motion, 320/1920 overflow | `data/captures/<id>/capture.json`, `screenshots/` |
+| `section <url> -s <css>` | Deep capture at 1440/1024/768/390: element tree, styles, tokens, contrast, hover/active/focus deltas with measured timing, keyboard order, axe, aria snapshot, entrance/scroll/WAAPI motion, 320/1920 overflow, painted `::before/::after`, a wireframe per breakpoint; each breakpoint is captured frozen (clock + animations paused) | `data/captures/<id>/capture.json`, `screenshots/<bp>.png`, `screenshots/wire-<bp>.png` |
 | `verify <capture_dir> <rebuild_url> -s <css>` | Capture a rebuild the same way and compare: edge-map layout diff, SSIM, element boxes (matched by text), animation timings | `<capture_dir>/verify/verify-report.json`, `diff-<bp>.png` |
-| `diff <a.png> <b.png>` | Pixel %, layout-edge %, SSIM for two screenshots | exit 1 outside thresholds |
+| `diff <a.png> <b.png>` | Pixel %, layout-edge %, worst-tile edge %, SSIM for two screenshots | exit 1 outside thresholds |
+
+Specs built from captures (grey-box + wireframe diff) live in `section_forge.spec`: `uv run sf spec …`.
 
 ## Modules
 
@@ -16,12 +18,13 @@ Playwright (Python, Chromium) commands used by both skills: `uv run sf capture �
 |---|---|
 | `section.py` | Deep capture orchestration (`capture_section`) |
 | `js/helpers.js` | In-page helpers (`window.__sf`): element ids, style sampling, animations, focus walk, hover sampling |
-| `js/extract.js` | Meaningful element tree + styles + contrast for one breakpoint |
+| `js/extract.js` | Meaningful element tree + styles + contrast for one breakpoint; boxes at 0.01 px; positioned pseudo-elements that paint become `::before`/`::after` nodes (pre-transform box + transform); effective background only from ancestors that cover the element |
+| `js/wireframe.js` | Wireframe view of a section (text → ink blocks, media → grey / outlines, solid fills and borders redrawn from measured boxes, clipped to ancestors' overflow, masks and text gradients stripped, outside hidden); used at capture time and on grey-boxes |
 | `js/segment.js` | Page → sections. Sees through `display: contents` wrappers, skips empty decor layers and floating badges, expands the dominant container (`<main>`) |
 | `segment.py` | Archetype guess (layer name → heading → structure), shallow capture |
 | `crawl.py` | Framer marketplace adapter, per-host rate limit, robots per URL |
 | `analysis.py` | Entrance/scroll/hover timing from samples, style deltas, token summary |
-| `diff.py` | Pixel / Sobel edge-map / SSIM comparison (numpy only) |
+| `diff.py` | Pixel / Sobel edge-map / worst-tile / SSIM comparison (numpy only); `tolerance_px` sets how far an edge may move |
 | `verify.py` | Rebuild vs source report |
 | `robots.py` | robots.txt check (`SectionForgeBot` token in the user agent) |
 
