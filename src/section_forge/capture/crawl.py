@@ -7,6 +7,7 @@ category = /marketplace/templates/categories/<slug>/. robots.txt disallows ?sort
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -60,6 +61,26 @@ class CrawlOptions:
     skip: set[str] = field(default_factory=set)  # template slugs already in the library
 
 
+def long_paths_enabled() -> bool:
+    if os.name != "nt":
+        return True
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\FileSystem") as k:
+            return bool(winreg.QueryValueEx(k, "LongPathsEnabled")[0])
+    except OSError:
+        return False
+
+
+def warn_long_paths(run_dir: Path, log=print, room: int = 75) -> bool:
+    """Windows without long-path support can't write files past 260 characters: screenshots silently go missing."""
+    if len(str(run_dir.resolve())) + room <= 259 or long_paths_enabled():
+        return False
+    log(f"warning: {run_dir.resolve()} is {len(str(run_dir.resolve()))} characters and Windows long paths are off; "
+        "section screenshots may fail to save. Set SF_DATA to a short folder (e.g. C:\\sf-data) or enable long paths.")
+    return True
+
+
 def list_url(name: str, category: str | None, base: str) -> str:
     name = LIST_ALIASES.get(name, name)
     if category:
@@ -107,6 +128,7 @@ def crawl(out_dir: str | Path = "data/crawls", options: CrawlOptions | None = No
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     run_dir = Path(out_dir) / f"{stamp}-{'-'.join(o.lists)}{'-' + o.category if o.category else ''}"
     run_dir.mkdir(parents=True, exist_ok=True)
+    warn_long_paths(run_dir, log)
     limiter = RateLimiter(o.rate_limit_s)
     index = {"meta": {"started_at": stamp, "tool": f"section-forge {__version__}", "lists": list(o.lists),
                       "category": o.category, "max_templates": o.max_templates, "viewport": [o.width, o.height]},

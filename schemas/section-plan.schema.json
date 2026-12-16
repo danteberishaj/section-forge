@@ -3,31 +3,194 @@
   "$id": "section-plan.schema.json",
   "title": "Section plan",
   "type": "object",
-  "required": ["project", "pages", "novelty"],
+  "required": [
+    "project",
+    "pages",
+    "novelty"
+  ],
   "properties": {
-    "project": { "type": "string" },
+    "project": {
+      "type": "string"
+    },
     "pages": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["route", "sections"],
+        "required": [
+          "route",
+          "sections"
+        ],
         "properties": {
-          "route": { "type": "string" },
+          "route": {
+            "type": "string"
+          },
           "sections": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["slot", "section_id", "source_site", "fit_notes"],
+              "required": [
+                "slot",
+                "section_id",
+                "source_site",
+                "fit_notes"
+              ],
               "properties": {
-                "slot": { "type": "string" },
-                "section_id": { "type": "string" },
-                "source_site": { "type": "string" },
-                "archetype": { "type": "string" },
-                "score": { "type": "number" },
-                "fit_notes": { "type": "string", "description": "How the brief's content maps onto this section" },
-                "content_mapping": { "type": "object", "additionalProperties": { "type": "string" } },
-                "variation_operators": { "type": "array", "items": { "enum": ["mirror", "re-grid", "media-swap", "density", "motion-swap", "surface"] } },
-                "alternates": { "type": "array", "items": { "type": "string" } }
+                "slot": {
+                  "type": "string"
+                },
+                "section_id": {
+                  "type": "string"
+                },
+                "source_site": {
+                  "type": "string"
+                },
+                "archetype": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Rubric score (section-rubric.md), once scored"
+                },
+                "fit_notes": {
+                  "type": "string",
+                  "description": "How the brief's content maps onto this section"
+                },
+                "content_mapping": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "variation_operators": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "mirror",
+                      "re-grid",
+                      "media-swap",
+                      "density",
+                      "motion-swap",
+                      "surface"
+                    ]
+                  }
+                },
+                "alternates": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "job": {
+                  "enum": [
+                    "navigate",
+                    "hook",
+                    "explain",
+                    "prove",
+                    "reassure",
+                    "convert"
+                  ]
+                },
+                "question": {
+                  "type": "string",
+                  "description": "The visitor's question this section answers"
+                },
+                "source_template": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "rubric_notes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "retrieval_score": {
+                  "type": "number"
+                },
+                "components": {
+                  "type": "object"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "depth": {
+                  "enum": [
+                    "shallow",
+                    "captured",
+                    "verified"
+                  ]
+                },
+                "screenshot": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "capacity": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "source_items": {
+                      "type": "integer"
+                    },
+                    "brief_items": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "media": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "kind",
+                      "count",
+                      "have"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "integer"
+                      },
+                      "have": {
+                        "type": "boolean"
+                      },
+                      "optional": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                "risks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "interaction": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "picked_by": {
+                  "enum": [
+                    "auto",
+                    "agent",
+                    "user"
+                  ]
+                }
               }
             }
           }
@@ -36,9 +199,110 @@
     },
     "novelty": {
       "type": "object",
-      "required": ["score", "threshold", "passed"],
-      "properties": { "score": { "type": "number" }, "threshold": { "type": "number" }, "passed": { "type": "boolean" }, "closest_project": { "type": "string" } }
+      "required": [
+        "score",
+        "threshold",
+        "passed"
+      ],
+      "properties": {
+        "score": {
+          "type": "number"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "closest_project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "compared": {
+          "type": "integer"
+        },
+        "rule_problems": {
+          "type": "array"
+        },
+        "rounds": {
+          "type": "array"
+        }
+      }
     },
-    "approved": { "type": "boolean" }
+    "approved": {
+      "type": "boolean"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved"
+      ]
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "direction": {
+      "type": "object",
+      "properties": {
+        "mood_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "avoid_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "density": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "unfilled": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "slot",
+          "reason"
+        ]
+      }
+    },
+    "dropped_slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "slot",
+          "reason"
+        ]
+      }
+    },
+    "research": {
+      "type": "object",
+      "properties": {
+        "gaps_before": {
+          "type": "array"
+        },
+        "gaps_after": {
+          "type": "array"
+        },
+        "crawled_templates": {
+          "type": "integer"
+        },
+        "crawl_rounds": {
+          "type": "array"
+        }
+      }
+    }
   }
 }

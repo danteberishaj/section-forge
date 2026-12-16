@@ -108,7 +108,7 @@ def _shoot_fixed_bar(page: Page, selector: str, box: dict, shot: Path) -> None:
         take()
 
 
-def shallow_capture(page: Page, out_dir: Path, max_height: int = 4000) -> list[dict]:
+def shallow_capture(page: Page, out_dir: Path, max_height: int = 4000, settle_ms: int = 700) -> list[dict]:
     """Segment the current page and screenshot each section into out_dir. Page must already be scrolled through."""
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("section-*.png"):
@@ -133,6 +133,9 @@ def shallow_capture(page: Page, out_dir: Path, max_height: int = 4000) -> list[d
             if seg["fixed"]:
                 _shoot_fixed_bar(page, seg["selector"], b, shot)
             else:
+                # Appear-on-scroll content only renders once the section is in view (and some replays hide it on exit).
+                page.evaluate("y => window.scrollTo(0, Math.max(0, y - 80))", b["y"])
+                page.wait_for_timeout(settle_ms)
                 page.screenshot(path=str(shot), full_page=True, animations="disabled",
                                 clip={"x": b["x"], "y": b["y"], "width": b["w"], "height": min(b["h"], max_height)})
             seg["screenshot"] = shot.name

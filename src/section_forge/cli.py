@@ -37,8 +37,15 @@ def _register_library() -> None:
     app.add_typer(library_app, name="library")
 
 
+def _register_research() -> None:
+    from section_forge.research.cli import research_app
+
+    app.add_typer(research_app, name="research")
+
+
 _register_capture()
 _register_library()
+_register_research()
 
 
 @image_app.command("files")

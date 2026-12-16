@@ -72,7 +72,7 @@ def section_similarity(lib_vecs: dict, a: str, b: str) -> float:
 def search_sections(lib: Library, slot: str, *, content_shape: dict | None = None, mood: list[str] | None = None,
                     project_id: str | None = None, selected: list[str] | None = None, plan_size: int = 7,
                     category: str | None = None, k: int = 20, include_excluded: bool = False,
-                    weights: Weights | None = None) -> dict:
+                    weights: Weights | None = None, avoid: list[str] | None = None) -> dict:
     """Scored candidates for one slot. `selected` = section ids already chosen for this plan (drives MMR and the source cap)."""
     w = weights or Weights()
     selected = selected or []
@@ -104,6 +104,7 @@ def search_sections(lib: Library, slot: str, *, content_shape: dict | None = Non
     ids = [r["id"] for r in rows] + selected
     vecs = {kind: lib.vectors(kind, ids) for kind in ("visual", "structure", "content")}
     mood = [m.lower() for m in (mood or [])]
+    avoid = [a.lower() for a in (avoid or [])]
 
     results, excluded = [], {"used_recently": 0, "source_cap": 0, "already_selected": 0}
     for r in rows:
@@ -124,6 +125,9 @@ def search_sections(lib: Library, slot: str, *, content_shape: dict | None = Non
         fit = F.content_fit(content_shape, vecs["content"][r["id"]]) if content_shape and r["id"] in vecs["content"] else 0.5
         tags = _all_tags(r)
         style = (len(tags & set(mood)) / len(mood)) if mood else 0.5
+        avoided = sorted(tags & set(avoid))
+        if avoided:  # each avoided tag present costs half of the style score's share
+            style = max(0.0, style - 0.5 * len(avoided) / len(avoid))
         quality, q_from = quality_of(r, {"lists": r["src_lists"]})
         use_pen = min(1.0, uses.get(r["id"], 0.0))
         src_pen = (0.5 if r["source_site_id"] in src_recent else 0.0) + 0.5 * src_count.get(r["source_site_id"], 0) / total
@@ -131,7 +135,7 @@ def search_sections(lib: Library, slot: str, *, content_shape: dict | None = Non
         score = w.fit * fit + w.style * style + w.quality * quality - w.use * use_pen - w.source * src_pen - w.mmr * mmr
         results.append({
             "section_id": r["id"], "archetype": r["archetype"], "score": round(score, 4),
-            "components": {"fit": round(fit, 3), "style": round(style, 3), "quality": round(quality, 3), "quality_from": q_from,
+            "components": {"fit": round(fit, 3), "style": round(style, 3), "avoided": avoided, "quality": round(quality, 3), "quality_from": q_from,
                            "usage_penalty": round(use_pen, 3), "source_penalty": round(src_pen, 3), "similarity_to_selected": round(mmr, 3)},
             "excluded": why, "source": {"id": r["source_site_id"], "template": r["src_template"], "lists": r["src_lists"]},
             "name": r["name"], "heading": r["heading"], "tags": sorted(tags), "depth": r["capture_depth"],

@@ -48,6 +48,7 @@ def ingest_cmd(
 def search_cmd(
     slot: Annotated[str, typer.Argument(help="Archetype, or several joined with |")],
     mood: Annotated[str, typer.Option(help="Comma-separated mood tags")] = "",
+    avoid: Annotated[str, typer.Option(help="Comma-separated tags to avoid")] = "",
     shape: Annotated[str, typer.Option(help='Content shape JSON, e.g. {"items":3,"images":1}')] = "",
     project: Annotated[Optional[str], typer.Option(help="Project id (excludes its own usage from penalties)")] = None,
     selected: Annotated[str, typer.Option(help="Comma-separated section ids already in the plan")] = "",
@@ -60,7 +61,7 @@ def search_cmd(
     with _lib() as lib:
         r = search_sections(lib, slot, content_shape=json.loads(shape) if shape else None,
                             mood=[m for m in mood.split(",") if m], project_id=project,
-                            selected=[s for s in selected.split(",") if s], k=k)
+                            selected=[s for s in selected.split(",") if s], k=k, avoid=[a for a in avoid.split(",") if a])
     if as_json:
         return _print(r)
     typer.echo(f"{r['eligible']} eligible · excluded {r['excluded']}" + ("  ⚠ gap: crawl for more" if r["gap"] else ""))

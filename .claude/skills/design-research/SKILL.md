@@ -16,8 +16,26 @@ You are acting as a **creative director**, not a template picker. You choose sec
 - `projects/<name>/brief.json` (validates against `schemas/content-brief.schema.json`)
 - The user's assets folder, if any (`projects/<name>/assets/`)
 
+## Tooling
+The mechanical parts are one command; your judgement goes in between its runs.
+
+```
+uv run sf research slots projects/<name>/brief.json          # step 3: slots + content shapes + mood tags
+uv run sf research run   projects/<name>/brief.json          # steps 4 + 7 draft: library, gap crawls, plan
+uv run sf research run   projects/<name>/brief.json --pick hero=<id> --pick pricing=<id>   # after scoring
+uv run sf research validate projects/<name>/plan/section-plan.json
+```
+
+`run` writes into `projects/<name>/plan/`:
+- `candidates.json` and `candidates/<nn>-<slot>.jpg`, a numbered contact sheet per slot. **Look at these before choosing.**
+- `section-plan.json`, a draft with picks, fit-note drafts, capacity checks, operators and the novelty result.
+- `section-plan.md`, the approval document with thumbnails.
+- `image-report.md`, the media each picked section needs vs the user's assets.
+
+It re-reads `plan/direction.json` (`{"mood_tags": [], "avoid_tags": [], "density": "airy|balanced|dense"}`) and `direction.md` on every run, prefers sections you rated ≥ 65, and never swaps away a `--pick`. Re-run it as often as you like: crawls only happen while slots still have gaps.
+
 ## Outputs
-- `projects/<name>/plan/direction.md`: the design direction (step 2)
+- `projects/<name>/plan/direction.md` + `direction.json`: the design direction (step 2)
 - `projects/<name>/plan/section-plan.json` (validates against `schemas/section-plan.schema.json`)
 - `projects/<name>/plan/section-plan.md`: human summary with a thumbnail, score and fit note per section
 - `projects/<name>/plan/image-report.md`: from the `image-audit` skill (step 6)
@@ -48,15 +66,21 @@ Write a short direction in `direction.md` before searching anything, so taste dr
 - **Type direction:** e.g. "sharp grotesk display + humanist text" (families are chosen in the build).
 - **Anti-references:** what competitors in this category look like, so you can avoid it.
 
+Then write `direction.json` with the library tags this direction implies, e.g. calm/precise/warm on cream →
+`{"mood_tags": ["light", "airy", "muted", "warm"], "avoid_tags": ["vivid", "dense"], "density": "airy"}`.
+Without it, `sf research` maps the brand's mood words (see `MOOD_WORDS` in `src/section_forge/research/brief.py`).
+
 ## Step 3: Derive slots
 
-For each page, list slots in narrative order using `references/page-narratives.md`. For each slot record its **content shape**:
+For each page, list slots in narrative order using `references/page-narratives.md`. `sf research slots` does this from the brief: it follows the category's arc, leaves out slots the brief can't fill (no proof → no proof section), and honours `required_slots`. Check its output against your direction and override with `required_slots` if the argument needs a different order. For each slot record its **content shape**:
 - job (hook, explain, prove, reassure, convert)
 - item count and copy lengths (real numbers from the brief)
 - media needed (type, count, aspect, whether the user has it)
 - interaction needed (tabs, carousel, accordion, toggle)
 
 ## Step 4: Library first, crawl only for gaps
+
+`sf research run` does all of this: it searches every slot, crawls a small batch of not-yet-captured templates (the brief's Framer category, then Trending, then Best) only while slots still have gaps, ingests them, and searches again until the gaps close or `--budget` templates are used. Gaps left after the budget are listed in the plan; widen the budget or accept fewer candidates. The manual equivalent:
 
 1. Call `coverage_report(category, project_id)` on the `section-library` MCP to see which archetypes are thin.
 2. For each slot, in page order, call `search_sections(slot, content_shape, mood, project_id, selected=<ids picked so far>, plan_size=<sections on the page>)`. Never crawl before searching.
@@ -72,7 +96,7 @@ For each page, list slots in narrative order using `references/page-narratives.m
 
 ## Step 5: Score candidates
 
-Score every shortlisted candidate (top ~8 per slot) with `references/section-rubric.md`:
+Open `plan/candidates/<nn>-<slot>.jpg` for each slot. Score every shortlisted candidate (top ~8 per slot) with `references/section-rubric.md`:
 - Look at the **screenshots at all 4 breakpoints**, not just desktop.
 - Score the 14 criteria, apply the weights, and record the score and one-line reason per criterion in the plan.
 - **Hard rejects:** any section failing an accessibility gate that can't be fixed in the spec; any section whose structure needs content the user doesn't have and can't get; any section that would add a 3rd "template look" red flag (design-principles §13).
@@ -86,7 +110,7 @@ Run the **`image-audit` skill** in *fit mode* with the user's assets and the med
 
 ## Step 7: Compose the page
 
-Choose one candidate per slot so the **page works as a whole**:
+The draft plan already applies the hard rules: ≥ 3 sources, ≤ 40 % per source, different sources for neighbouring sections where scores allow, rubric-rejected sections last, and novelty swaps (max 5 rounds). Your job is the judgement. Override picks with `--pick slot=id` and re-run. Choose one candidate per slot so the **page works as a whole**:
 - **Narrative:** the sections follow the arc in `page-narratives.md`; each answers the question the previous one raised.
 - **Rhythm:** alternate density and layout (e.g. split → full-bleed → grid → quote → bento); no two adjacent sections share archetype or alignment; at most 1 full-bleed moment per 3 sections.
 - **Single signature:** the signature idea from step 2 appears in 2–3 places, not everywhere.
@@ -97,7 +121,7 @@ Choose one candidate per slot so the **page works as a whole**:
 
 ## Step 8: Fit notes
 
-For every chosen section write a fit note that a builder could follow without asking you anything:
+The draft fit notes are measured facts: capacity vs the brief, media the user lacks, density, avoided traits, copy-length risk. They are a starting point. Rewrite each one in `section-plan.json` so that a builder could follow it without asking you anything, then set `"status": "reviewed"` and validate:
 - **Content mapping:** slot → exact brief content (headline, items, media file).
 - **Capacity check:** source capacity vs. real content (e.g. "source fits 6 features, brief has 4 → re-grid to 2×2").
 - **Changes:** structural edits and variation operators (`mirror`, `re-grid`, `media-swap`, `density`, `motion-swap`, `surface`).

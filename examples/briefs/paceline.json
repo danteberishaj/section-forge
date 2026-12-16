@@ -1,0 +1,67 @@
+{
+  "project": "paceline",
+  "category": "saas",
+  "product": {
+    "name": "Paceline",
+    "one_liner": "On-call that doesn't burn out your engineers: fair rotations, quiet nights, and handoffs nobody forgets.",
+    "problem": "Small teams run on-call from a spreadsheet and a group chat. The same two people get paged every weekend, swaps get lost, and the morning handoff is whatever someone remembers at 9 am.",
+    "features": [
+      { "title": "Fair rotations", "body": "Rotations balance nights, weekends and holidays across the team, and show everyone their share before it's published.", "media": "rotation-ui" },
+      { "title": "Swap in two taps", "body": "Ask for cover from your phone; the swap is approved, logged and synced to calendars before you close the app.", "media": "swap-ui" },
+      { "title": "Quiet hours", "body": "Low-urgency alerts wait until morning. Only incidents that match your escalation rules wake anyone up.", "media": "quiet-hours-ui" },
+      { "title": "Handoff notes", "body": "Each shift ends with a short handoff drafted from the alerts it saw, so the next person starts with context." },
+      { "title": "Load reports", "body": "See who carried the pager this quarter, how often they were woken, and where the rotation needs to change." },
+      { "title": "Holiday calendar", "body": "Import public holidays for every country your team works from, so nobody is scheduled on theirs." }
+    ],
+    "steps": [
+      { "title": "Connect your alerts", "body": "Point PagerDuty, Opsgenie or Grafana at Paceline. Five minutes, no agents to install." },
+      { "title": "Add your team", "body": "Import people from Slack, set their time zones and the hours they can't cover." },
+      { "title": "Publish the rotation", "body": "Review the proposed schedule, adjust anything, and publish it to everyone's calendar." }
+    ],
+    "integrations": ["Slack", "PagerDuty", "Opsgenie", "Grafana", "Google Calendar", "Outlook", "Linear", "Jira"],
+    "proof": {
+      "logos": ["Northwind Robotics", "Halden Bank", "Kestrel Health", "Openfield", "Morrow Labs", "Tessellate"],
+      "stats": [
+        { "value": "38%", "label": "fewer night pages after quiet hours", "source": "Customer median, first 90 days" },
+        { "value": "4 min", "label": "average time to arrange a swap" },
+        { "value": "0", "label": "missed handoffs reported by teams using notes" }
+      ],
+      "testimonials": [
+        { "quote": "Our weekend pages dropped by a third in the first month, and nobody has had to chase a swap in Slack since.", "name": "Ama Owusu", "role": "Engineering Manager", "company": "Kestrel Health" },
+        { "quote": "The load report started the conversation we'd been avoiding: two people were carrying half our nights.", "name": "Jonas Berg", "role": "Head of Platform", "company": "Halden Bank" },
+        { "quote": "Handoff notes are the feature I didn't know I needed. Mornings after an incident are calm now.", "name": "Priya Raman", "role": "SRE", "company": "Morrow Labs" }
+      ]
+    },
+    "pricing": [
+      { "name": "Starter", "price": "Free", "for": "Up to 5 people", "features": ["One rotation", "Swaps and calendar sync", "Slack alerts"], "cta": "Start free" },
+      { "name": "Team", "price": "$6 per person / month", "price_yearly": "$5 per person / month", "for": "Growing teams", "features": ["Unlimited rotations", "Quiet hours", "Handoff notes", "Load reports"], "cta": "Start free trial", "highlight": true },
+      { "name": "Business", "price": "$11 per person / month", "price_yearly": "$9 per person / month", "for": "Several teams", "features": ["Everything in Team", "SSO and SCIM", "Audit log", "Priority support"], "cta": "Talk to us" }
+    ],
+    "faq": [
+      { "q": "Does Paceline replace PagerDuty?", "a": "No. Paceline decides who is on call and when; your alerting tool still pages them. We connect to it in a few minutes." },
+      { "q": "How does fairness work?", "a": "Each night, weekend day and holiday has a weight. Rotations keep everyone's weighted load within a range you set." },
+      { "q": "What happens when someone is sick?", "a": "Mark them unavailable and Paceline proposes cover from the people with the lightest recent load." },
+      { "q": "Can we try it with one team first?", "a": "Yes. The Team plan is free for 30 days and you can start with a single rotation." },
+      { "q": "Where is our data stored?", "a": "In the EU or US, your choice. We store schedules and alert metadata, never alert payloads." }
+    ]
+  },
+  "audience": "Engineering managers and SREs at 10–200 person software companies who run on-call without a dedicated ops team",
+  "goal": "Start free",
+  "pages": [
+    { "route": "/", "purpose": "Explain Paceline and get teams to start a free trial" }
+  ],
+  "brand": {
+    "colors": ["#0F1B2D", "#F4F1EA", "#E8673A"],
+    "mood": ["calm", "precise", "warm"],
+    "avoid": ["loud", "corporate", "playful"]
+  },
+  "assets": {
+    "folder": "projects/paceline/assets",
+    "images": [],
+    "product_screenshots_available": true,
+    "generation_allowed": false
+  },
+  "proof_permissions": { "customer_logos": true, "testimonials": true },
+  "tone": "Plain, specific and kind. Short sentences. No hype.",
+  "copy_status": "draft"
+}

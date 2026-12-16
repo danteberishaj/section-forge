@@ -3,47 +3,414 @@
   "$id": "content-brief.schema.json",
   "title": "Content brief",
   "type": "object",
-  "required": ["project", "product", "audience", "pages", "brand"],
+  "required": [
+    "project",
+    "product",
+    "audience",
+    "pages",
+    "brand"
+  ],
   "properties": {
-    "project": { "type": "string", "description": "Slug, used for projects/<project>" },
-    "category": { "type": "string", "examples": ["saas", "agency", "portfolio", "ecommerce", "app", "event"] },
+    "project": {
+      "type": "string",
+      "description": "Slug, used for projects/<project>"
+    },
+    "category": {
+      "type": "string",
+      "examples": [
+        "saas",
+        "agency",
+        "portfolio",
+        "ecommerce",
+        "app",
+        "event"
+      ]
+    },
     "product": {
       "type": "object",
-      "required": ["name", "one_liner"],
+      "required": [
+        "name",
+        "one_liner"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "one_liner": { "type": "string" },
-        "features": { "type": "array", "items": { "type": "object", "properties": { "title": { "type": "string" }, "body": { "type": "string" }, "media": { "type": "string" } } } },
-        "proof": { "type": "object", "properties": { "logos": { "type": "array", "items": { "type": "string" } }, "testimonials": { "type": "array" }, "stats": { "type": "array" } } },
-        "pricing": { "type": "array" },
-        "faq": { "type": "array" }
+        "name": {
+          "type": "string"
+        },
+        "one_liner": {
+          "type": "string"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "media": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title"
+            ]
+          }
+        },
+        "proof": {
+          "type": "object",
+          "properties": {
+            "logos": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "testimonials": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "quote",
+                  "name"
+                ],
+                "properties": {
+                  "quote": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "company": {
+                    "type": "string"
+                  },
+                  "photo": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "stats": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pricing": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "price"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "price": {
+                "type": "string"
+              },
+              "price_yearly": {
+                "type": "string"
+              },
+              "for": {
+                "type": "string"
+              },
+              "features": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "cta": {
+                "type": "string"
+              },
+              "highlight": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "faq": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "q",
+              "a"
+            ],
+            "properties": {
+              "q": {
+                "type": "string"
+              },
+              "a": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "problem": {
+          "type": "string",
+          "description": "The visitor's problem in their words (plans a problem/statement section)"
+        },
+        "about": {
+          "type": "string",
+          "description": "Who is behind it (plans an about section)"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "How it works / getting started, in order"
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "media": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Agencies and studios: what they offer"
+        },
+        "work": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "media": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Projects / case studies / products to show"
+        },
+        "team": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "media": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "integrations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "comparison": {
+          "type": "array",
+          "description": "Rows comparing the product with alternatives"
+        }
       }
     },
-    "audience": { "type": "string" },
-    "goal": { "type": "string", "description": "Primary conversion, e.g. sign up, book demo" },
-    "pages": { "type": "array", "items": { "type": "object", "required": ["route"], "properties": { "route": { "type": "string" }, "purpose": { "type": "string" }, "required_slots": { "type": "array", "items": { "type": "string" } } } } },
+    "audience": {
+      "type": "string"
+    },
+    "goal": {
+      "type": "string",
+      "description": "Primary conversion, e.g. sign up, book demo"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "route"
+        ],
+        "properties": {
+          "route": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "required_slots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Overrides the category's arc: nav, hero, trust, problem, overview, features, services, work, about, how-it-works, stats, testimonials, integrations, team, comparison, pricing, faq, cta, footer"
+          }
+        }
+      }
+    },
     "brand": {
       "type": "object",
       "properties": {
-        "colors": { "type": "array", "items": { "type": "string" } },
-        "fonts": { "type": "array", "items": { "type": "string" } },
-        "logo": { "type": "string" },
-        "mood": { "type": "array", "items": { "type": "string" }, "examples": [["calm", "technical", "premium"]] },
-        "avoid": { "type": "array", "items": { "type": "string" } }
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fonts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "logo": {
+          "type": "string"
+        },
+        "mood": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            [
+              "calm",
+              "technical",
+              "premium"
+            ]
+          ]
+        },
+        "avoid": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "assets": {
       "type": "object",
       "description": "The user's media. Checked by the image-audit skill.",
       "properties": {
-        "folder": { "type": "string", "description": "Usually projects/<name>/assets" },
-        "images": { "type": "array", "items": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" }, "describes": { "type": "string" }, "rights": { "enum": ["owned", "licensed", "generated", "user-supplied", "unknown"] }, "licence_ref": { "type": "string" } } } },
-        "product_screenshots_available": { "type": "boolean" },
-        "generation_allowed": { "type": "boolean", "description": "May the agent generate missing images (each one still shown for approval)?" }
+        "folder": {
+          "type": "string",
+          "description": "Usually projects/<name>/assets"
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "describes": {
+                "type": "string"
+              },
+              "rights": {
+                "enum": [
+                  "owned",
+                  "licensed",
+                  "generated",
+                  "user-supplied",
+                  "unknown"
+                ]
+              },
+              "licence_ref": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "product_screenshots_available": {
+          "type": "boolean"
+        },
+        "generation_allowed": {
+          "type": "boolean",
+          "description": "May the agent generate missing images (each one still shown for approval)?"
+        }
       }
     },
-    "proof_permissions": { "type": "object", "properties": { "customer_logos": { "type": "boolean" }, "testimonials": { "type": "boolean" } } },
-    "tone": { "type": "string" },
-    "copy_status": { "enum": ["final", "draft", "agent-writes"] }
+    "proof_permissions": {
+      "type": "object",
+      "properties": {
+        "customer_logos": {
+          "type": "boolean"
+        },
+        "testimonials": {
+          "type": "boolean"
+        }
+      }
+    },
+    "tone": {
+      "type": "string"
+    },
+    "copy_status": {
+      "enum": [
+        "final",
+        "draft",
+        "agent-writes"
+      ]
+    }
   }
 }

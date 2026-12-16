@@ -24,6 +24,7 @@ An agent (Python) that builds Next.js websites by **researching proven website s
 | **Design principles** | [`docs/design-principles.md`](docs/design-principles.md) | The standard every skill judges against: hierarchy, typography, space, colour, composition, imagery, motion, accessibility, copy, conversion, responsive, performance, distinctiveness. |
 | **Site Builder** agent | [`.claude/agents/site-builder.md`](.claude/agents/site-builder.md) | Always runs ① then ②, checks images, then unifies the chosen sections into one design system, builds, reviews against the principles and passes a QA gate. |
 | **Section Library** | [`src/section_forge/library`](src/section_forge/library/README.md) | Vector + relational store of captured sections, exposed as an MCP server. Tracks usage and past-site fingerprints so new builds stay different. |
+| **Research pipeline** | [`src/section_forge/research`](src/section_forge/research/README.md) | `sf research`: brief → slots with content shapes → library search → crawls only for gaps → draft section plan with fit notes, novelty check and an approval document. |
 | **Capture engine** | [`src/section_forge/capture`](src/section_forge/capture/README.md) | Playwright (Python) crawler/extractor used by both skills. |
 
 ## Docs

@@ -51,13 +51,15 @@ section-forge/
 ├─ docs/design-principles.md       # the design standard all skills use
 ├─ pyproject.toml   # Python project (uv); `sf` command line
 ├─ src/section_forge/
-│  ├─ cli.py        # `sf capture …`, `sf image-audit …`
+│  ├─ cli.py        # `sf capture …`, `sf library …`, `sf research …`, `sf image-audit …`
 │  ├─ capture/      # Playwright: crawl, segment, measure, record interactions, screenshot, verify
 │  ├─ image_audit/  # file checks (Pillow/numpy) + rendered checks (rendered_audit.js in Chromium) — working
 │  ├─ library/      # RAG store + MCP server (search_sections, get_spec, record_usage, …)
+│  ├─ research/     # design-research pipeline: brief → slots → library + gap crawls → draft section plan
 │  └─ agent/        # Claude Agent SDK runner for the site-builder (M5)
 ├─ tests/           # pytest; tests/fixtures/ holds local pages with planted cases
 ├─ schemas/         # JSON Schemas: brief, section spec, section plan, image manifest
+├─ examples/briefs/ # sample content briefs (fictional products)
 ├─ templates/app/   # Next.js scaffold for generated sites
 ├─ data/            # local library (gitignored): sqlite db, vectors, screenshots
 └─ projects/        # generated sites (gitignored, each its own repo)
@@ -155,7 +157,7 @@ Full detail in [RAG.md](RAG.md).
 | M0.5 | Design standard + image checks | design-principles, rich skill references, image-audit skill and working checker (done) |
 | M1 | Capture engine | `sf capture crawl / segment / section / verify / diff`, tested on local fixtures and live Framer templates (done) |
 | M2 | Library + MCP | `section-library` MCP (search_sections, get_spec, upsert_section, rate_section, check_novelty, record_usage, coverage_report) on local data, tested in-process and over stdio, smoke-tested with live Framer crawls (done) |
-| M3 | Design Research skill | Produces a valid section plan from a sample brief, crawling only for gaps |
+| M3 | Design Research skill | `sf research` turns a brief into slots, searches the library, crawls only while slots have gaps, and writes a schema-valid section plan + approval doc; run live on `examples/briefs/paceline.json` from an empty library (done) |
 | M4 | Reverse-Engineer skill | Produces specs that pass the rebuild + diff loop on 20 sample sections |
 | M5 | Builder | End-to-end: brief → running site passing the QA gate |
 | M6 | Diversity + evals | 10 briefs in the same category → pairwise fingerprint distance above threshold; human review rubric |
