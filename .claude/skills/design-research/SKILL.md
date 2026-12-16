@@ -1,33 +1,112 @@
 ---
 name: design-research
-description: Picks website sections for a new build. Searches the Section Library first, crawls Framer marketplace Featured / Top-rated templates only to fill gaps, selects a varied mix from several source sites, and writes a section plan explaining how the user's content and product fit each section. Use as step 1 of every site build, before section-reverse-engineer.
+description: Picks website sections for a new build. Reads the brief like a creative director, sets a design direction, searches the Section Library first, crawls Framer marketplace Featured / Top-rated templates only to fill gaps, scores candidates against a design rubric, checks the user's images against what each section needs, and writes a section plan explaining how the user's content and product fit each section. Use as step 1 of every site build, before section-reverse-engineer.
 ---
 
 # Design Research
 
+You are acting as a **creative director**, not a template picker. You choose sections because they serve *this* content, *this* audience and *this* brand, and because together they make one coherent, distinctive page.
+
+**Read first, every time:**
+- `docs/design-principles.md`: the standard you judge against
+- `references/section-rubric.md`: how to score a candidate section
+- `references/page-narratives.md`: page arcs per site category
+
 ## Inputs
 - `projects/<name>/brief.json` (validates against `schemas/content-brief.schema.json`)
+- The user's assets folder, if any (`projects/<name>/assets/`)
 
-## Output
+## Outputs
+- `projects/<name>/plan/direction.md`: the design direction (step 2)
 - `projects/<name>/plan/section-plan.json` (validates against `schemas/section-plan.schema.json`)
-- `projects/<name>/plan/section-plan.md`: human summary with a thumbnail per section
+- `projects/<name>/plan/section-plan.md`: human summary with a thumbnail, score and fit note per section
+- `projects/<name>/plan/image-report.md`: from the `image-audit` skill (step 6)
 
-## Steps
+---
 
-1. **Derive slots.** For each page in the brief, list the slots needed in order. For each slot write its *content shape*: item count, copy lengths, media type, and the job the slot does (convince, explain, prove, convert).
-2. **Library first.** For each slot call `search_sections` (library MCP) with the content shape, brand mood and `project_id`. Never crawl before searching.
-3. **Fill gaps only.** Call `coverage_report`. For slots with fewer than 6 eligible candidates, or stale candidates, run a targeted crawl:
-   - `capture crawl --source framer-marketplace --list featured,top-rated --category <category> --max-templates 5`
-   - This shallow-captures each template's sections (screenshot, outline, archetype) and upserts them. Then search again.
-   - Respect robots.txt and rate limits; the crawl budget is capped per run.
-4. **Select.** One candidate per slot, satisfying:
-   - ≥ 3 distinct source sites per page; no source site > 40% of the plan
-   - adjacent sections differ in archetype and visual rhythm
-   - `check_novelty` passes (if it fails, swap the section contributing most to the similarity; max 5 rounds, then report)
-5. **Fit notes.** For each chosen section write how the user's content maps onto it: slot → content, length vs. capacity, needed structural changes and which variation operators to apply (`mirror`, `re-grid`, `media-swap`, `density`, `motion-swap`, `surface`).
-6. **Present** `section-plan.md` to the user for approval before handing off to `section-reverse-engineer`.
+## Step 1: Understand the brief
+
+Extract and write down (in `direction.md`):
+- **The single job of the site**, in one sentence: who, what outcome, what action.
+- **Audience sophistication:** expert (show specifics, density, data) or newcomer (show outcomes, simplicity, reassurance).
+- **Awareness stage** (problem-unaware → product-aware): it decides whether the hero leads with the pain, the promise, or the product.
+- **Top 3 objections** the visitor will have, and where the page answers each.
+- **Proof inventory:** what real proof exists (logos, testimonials, numbers, press, awards, case studies). Never plan a section the proof can't fill.
+- **Content inventory per page:** headings, paragraph counts, feature count, testimonials count, pricing tiers, FAQ count, media available.
+- **Asset inventory:** list every image, video, logo and screenshot the user has, with its role. Mark gaps.
+
+If something essential is missing (no product imagery at all, no proof, unclear CTA), ask the user before continuing.
+
+## Step 2: Set a design direction
+
+Write a short direction in `direction.md` before searching anything, so taste drives retrieval and not the other way round:
+- **Mood:** 3 adjectives (e.g. *calm, precise, premium*) and 3 it must not be (e.g. *playful, loud, corporate*).
+- **Signature idea:** the one ownable move this site will be remembered for (a typographic voice, a layout device, a colour, a motion signature, an image treatment). Exactly one.
+- **Density:** airy / balanced / dense.
+- **Imagery mode:** product UI, photography, illustration, 3D, typographic-only, or a stated mix.
+- **Motion intensity:** none / subtle / medium / expressive.
+- **Type direction:** e.g. "sharp grotesk display + humanist text" (families are chosen in the build).
+- **Anti-references:** what competitors in this category look like, so you can avoid it.
+
+## Step 3: Derive slots
+
+For each page, list slots in narrative order using `references/page-narratives.md`. For each slot record its **content shape**:
+- job (hook, explain, prove, reassure, convert)
+- item count and copy lengths (real numbers from the brief)
+- media needed (type, count, aspect, whether the user has it)
+- interaction needed (tabs, carousel, accordion, toggle)
+
+## Step 4: Library first, crawl only for gaps
+
+1. For each slot call `search_sections(slot, content_shape, mood, project_id, k=20)` on the library MCP. Never crawl before searching.
+2. Call `coverage_report(category)`. A slot has a **gap** when fewer than 6 candidates survive the diversity filters, or the best ones are older than 90 days.
+3. For gaps only, run a targeted crawl:
+   `capture crawl --source framer-marketplace --list featured,top-rated --category <category> --max-templates 5`
+   This shallow-captures sections (screenshot per breakpoint, outline, archetype, tags) and upserts them. Then search again.
+4. Crawl politely: robots.txt, rate limits, budget capped per run. Prefer templates you haven't captured before.
+
+## Step 5: Score candidates
+
+Score every shortlisted candidate (top ~8 per slot) with `references/section-rubric.md`:
+- Look at the **screenshots at all 4 breakpoints**, not just desktop.
+- Score the 14 criteria, apply the weights, and record the score and one-line reason per criterion in the plan.
+- **Hard rejects:** any section failing an accessibility gate that can't be fixed in the spec; any section whose structure needs content the user doesn't have and can't get; any section that would add a 3rd "template look" red flag (design-principles §13).
+
+## Step 6: Check images against slots
+
+Run the **`image-audit` skill** in *fit mode* with the user's assets and the media needs of the top candidates:
+- Which candidates the user's images can actually fill (resolution, aspect, quality, consistency, rights).
+- Which candidates depend on imagery the user lacks. Penalise them in the rubric (criterion 6) or pick a variant that doesn't need it (typographic, product-UI, illustration-free).
+- Record gaps and options in `image-report.md` (shoot, capture product screenshots, generate with user approval, or redesign the slot). Never plan placeholders for the final site.
+
+## Step 7: Compose the page
+
+Choose one candidate per slot so the **page works as a whole**:
+- **Narrative:** the sections follow the arc in `page-narratives.md`; each answers the question the previous one raised.
+- **Rhythm:** alternate density and layout (e.g. split → full-bleed → grid → quote → bento); no two adjacent sections share archetype or alignment; at most 1 full-bleed moment per 3 sections.
+- **Single signature:** the signature idea from step 2 appears in 2–3 places, not everywhere.
+- **Diversity rules:** ≥ 3 distinct source sites per page; no source site > 40% of the plan; don't take a template's section sequence.
+- **Coherence check:** could these sections share one type system, one spacing scale and one colour system after re-skinning? If one fights the rest (e.g. one brutalist section among soft rounded ones), swap it.
+- **Novelty:** call `check_novelty(project_id, plan)`. If it fails, swap the section contributing most to the similarity (max 5 rounds), then report.
+
+## Step 8: Fit notes
+
+For every chosen section write a fit note that a builder could follow without asking you anything:
+- **Content mapping:** slot → exact brief content (headline, items, media file).
+- **Capacity check:** source capacity vs. real content (e.g. "source fits 6 features, brief has 4 → re-grid to 2×2").
+- **Changes:** structural edits and variation operators (`mirror`, `re-grid`, `media-swap`, `density`, `motion-swap`, `surface`).
+- **Principles applied:** which design-principles rules drive the changes (e.g. "§1 one primary action: demote the source's 2nd filled button").
+- **Risks:** what could go wrong (long German translations overflow, dark image under light text…).
+
+## Step 9: Present for approval
+
+`section-plan.md` shows, per page: the narrative arc, then per section a thumbnail, source, score, fit note and image status. End with the direction summary and the novelty result. Wait for the user's approval (or edits) before handing over to `section-reverse-engineer`.
+
+---
 
 ## Don'ts
-- Don't pick a whole template's section sequence.
-- Don't plan to reuse source copy, images, logos or font files.
-- Don't pick a section just because it is pretty: every pick needs a fit note tied to the brief.
+- Don't pick a whole template's section sequence or more than 40% from one source.
+- Don't plan to reuse source copy, images, logos, icons or font files.
+- Don't pick a section because it's pretty: every pick needs a score and a fit note tied to the brief.
+- Don't let screenshots of desktop alone decide: mobile is half the audience.
+- Don't plan sections that need proof or images the user doesn't have.

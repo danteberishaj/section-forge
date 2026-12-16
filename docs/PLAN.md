@@ -18,17 +18,23 @@ Given a **content brief** (product, audience, copy, brand assets, pages needed),
 
 ```
 0. INTAKE ─ content brief → schemas/content-brief.schema.json
-1. DESIGN RESEARCH (skill)            ─ library first, crawl only for gaps
+1. DESIGN RESEARCH (skill)            ─ direction → slots → library first, crawl only for gaps
+   → rubric scoring → image fit check (image-audit, fit mode) → page composition
    → section plan  (schemas/section-plan.schema.json)
 2. SECTION REVERSE-ENGINEER (skill)   ─ deep spec for every planned section not yet fully specced
+   → measurement, tokens, interactions, a11y audit + fixes, imagery needs, critique
    → section specs (schemas/section-spec.schema.json), verified by rebuild + pixel diff
-3. BUILD
-   3a. Design-system synthesis: brand tokens + harmonised spacing/type/radius/motion scales
-   3b. Component generation from specs, re-skinned with 3a tokens
-   3c. Page composition + content fill (real copy from brief, never source copy)
-   3d. QA: axe-core, keyboard walk-through, Lighthouse, responsive screenshots, reduced-motion check
-4. RECORD ─ write usage + site fingerprint to the library
+3. IMAGES (image-audit, pre-build)    ─ crops, focal points, exports, alt text, rights
+4. BUILD
+   4a. Design-system synthesis: brand tokens + harmonised spacing/type/radius/motion scales
+   4b. Component generation from specs, re-skinned with 4a tokens
+   4c. Page composition + content fill (real copy from brief, never source copy)
+   4d. Design review against docs/design-principles.md
+   4e. QA: axe-core, keyboard walk-through, image-audit rendered mode, Lighthouse, responsive screenshots, reduced-motion check
+5. RECORD ─ write usage + site fingerprint to the library
 ```
+
+Every judgement in every step uses one standard: [design-principles.md](design-principles.md).
 
 Steps 1 and 2 are mandatory for every build. The orchestrator ([`.claude/agents/site-builder.md`](../.claude/agents/site-builder.md)) refuses to start step 3 until a section plan exists and every planned section has a spec whose `verification.status` is `passed`.
 
@@ -39,10 +45,13 @@ section-forge/
 ├─ .claude/
 │  ├─ agents/site-builder.md            # orchestrator subagent
 │  └─ skills/
-│     ├─ design-research/SKILL.md
-│     └─ section-reverse-engineer/SKILL.md
+│     ├─ design-research/          # SKILL.md + references/ (section rubric, page narratives)
+│     ├─ section-reverse-engineer/ # SKILL.md + references/ (measurement, interactions, a11y)
+│     └─ image-audit/              # SKILL.md + references/ (image checklist)
+├─ docs/design-principles.md       # the design standard all skills use
 ├─ packages/
 │  ├─ capture/      # Playwright: crawl, segment, extract, record interactions, screenshot, diff
+│  ├─ image-audit/  # file-level (sharp) + rendered (in-page) image checks — working
 │  └─ library/      # RAG store + MCP server (search_sections, get_spec, record_usage, …)
 ├─ schemas/         # JSON Schemas: content brief, section spec, section plan
 ├─ templates/app/   # base scaffold for generated sites
@@ -116,6 +125,7 @@ Full detail in [RAG.md](RAG.md).
 | # | Milestone | Done when |
 |---|---|---|
 | M0 | Repo + plan | This document, schemas, skill/agent drafts pushed |
+| M0.5 | Design standard + image checks | design-principles, rich skill references, image-audit skill and working checker (done) |
 | M1 | Capture engine | `capture section <url> --selector` outputs raw capture at 4 breakpoints incl. a11y + animations |
 | M2 | Library + MCP | `search_sections`, `get_spec`, `record_usage`, `check_novelty`, `coverage_report` working on local data |
 | M3 | Design Research skill | Produces a valid section plan from a sample brief, crawling only for gaps |

@@ -12,6 +12,9 @@ A section spec is the output of the Reverse-Engineer skill and the input to the 
 | `interactions` | Per element: `hover` / `focus-visible` / `active` style deltas; scroll effects (property curves over scroll progress); entrance animations (duration, delay, easing, stagger); widgets (carousel, accordion, tabs, marquee, sticky) with behaviour | Forced pseudo-states via CDP, scroll sampling, `document.getAnimations()` |
 | `accessibility` | Landmark, heading levels, accessible names, focus order, contrast results, reduced-motion behaviour, `issues[]` found in source + `fixes[]` applied in spec | Playwright a11y snapshot, Tab walk, axe-core |
 | `content_slots` | Slot id, type (heading, body, CTA, image, video, logo, stat, quote), count, min/ideal/max length, media aspect ratio | Derived from elements + text metrics |
+| `content_slots` (media) | Image role, aspect per breakpoint, rendered width per breakpoint, `min_width_px` (largest × 2), `object-fit`, focal point, text overlay, art direction | Image metadata + visual review; checked against the user's files by `image-audit` |
+| `ratios` | Proportions that carry the look (type scale, heading/body, padding/container, media/text) | Derived from measurements |
+| `critique` | Why it works (preserve), what to improve, re-skin risks | Review against `docs/design-principles.md` |
 | `assets` | Kinds of media used (never the files themselves) | Recorded as descriptions only |
 | `verification` | Rebuild diff per breakpoint, status `passed` / `needs-review` | Rebuild → screenshot → pixelmatch + SSIM |
 

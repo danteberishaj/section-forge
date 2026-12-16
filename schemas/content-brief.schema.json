@@ -32,6 +32,17 @@
         "avoid": { "type": "array", "items": { "type": "string" } }
       }
     },
+    "assets": {
+      "type": "object",
+      "description": "The user's media. Checked by the image-audit skill.",
+      "properties": {
+        "folder": { "type": "string", "description": "Usually projects/<name>/assets" },
+        "images": { "type": "array", "items": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" }, "describes": { "type": "string" }, "rights": { "enum": ["owned", "licensed", "generated", "user-supplied", "unknown"] }, "licence_ref": { "type": "string" } } } },
+        "product_screenshots_available": { "type": "boolean" },
+        "generation_allowed": { "type": "boolean", "description": "May the agent generate missing images (each one still shown for approval)?" }
+      }
+    },
+    "proof_permissions": { "type": "object", "properties": { "customer_logos": { "type": "boolean" }, "testimonials": { "type": "boolean" } } },
     "tone": { "type": "string" },
     "copy_status": { "enum": ["final", "draft", "agent-writes"] }
   }

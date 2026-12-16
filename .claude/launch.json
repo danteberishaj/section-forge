@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "image-audit-fixture",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["packages/image-audit/test/serve.mjs", "4317"],
+      "port": 4317
+    }
+  ]
+}

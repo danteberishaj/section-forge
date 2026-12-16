@@ -69,7 +69,17 @@
         "fixes": { "type": "array", "items": { "type": "object", "properties": { "issue": { "type": "string" }, "fix": { "type": "string" } } } }
       }
     },
-    "content_slots": { "type": "array", "items": { "type": "object", "required": ["id", "type"], "properties": { "id": { "type": "string" }, "type": { "enum": ["eyebrow", "heading", "subheading", "body", "cta", "image", "video", "logo", "icon", "stat", "quote", "avatar", "price", "list"] }, "count": { "type": "integer" }, "length": { "type": "object", "properties": { "min": { "type": "integer" }, "ideal": { "type": "integer" }, "max": { "type": "integer" } } }, "aspect_ratio": { "type": "string" } } } },
+    "content_slots": { "type": "array", "items": { "type": "object", "required": ["id", "type"], "properties": { "id": { "type": "string" }, "type": { "enum": ["eyebrow", "heading", "subheading", "body", "cta", "image", "video", "logo", "icon", "stat", "quote", "avatar", "price", "list"] }, "count": { "type": "integer" }, "length": { "type": "object", "properties": { "min": { "type": "integer" }, "ideal": { "type": "integer" }, "max": { "type": "integer" } } }, "aspect_ratio": { "type": "string" }, "aspect_by_breakpoint": { "type": "object", "additionalProperties": { "type": "string" } }, "image_role": { "enum": ["hero", "full-bleed", "content", "product", "proof", "mood", "human", "decorative", "thumbnail", "avatar", "logo", "icon"] }, "rendered_width_px": { "type": "object", "additionalProperties": { "type": "number" }, "description": "Rendered CSS width per breakpoint" }, "min_width_px": { "type": "integer", "description": "Largest rendered width × 2" }, "object_fit": { "type": "string" }, "focal_point": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" } } }, "text_overlay": { "type": "boolean" }, "art_direction": { "type": "string", "description": "Lighting, crop, perspective, treatment" } } } },
+    "critique": {
+      "type": "object",
+      "properties": {
+        "why_it_works": { "type": "array", "items": { "type": "string" } },
+        "improve": { "type": "array", "items": { "type": "string" } },
+        "reskin_risks": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ratios": { "type": "object", "description": "Proportions that carry the look: type scale ratio, heading/body, padding/container, media/text column", "additionalProperties": { "type": "number" } },
+    "notes": { "type": "string" },
     "assets": { "type": "array", "items": { "type": "object", "properties": { "kind": { "type": "string" }, "description": { "type": "string" } } } },
     "verification": {
       "type": "object",
