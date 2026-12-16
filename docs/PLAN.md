@@ -87,9 +87,9 @@ section-forge/
 | A11y audit | axe-core injected via Playwright + keyboard walk | Automated + focus-order verification |
 | Visual diff | Pillow + numpy (pixel %, Sobel edge-map %, SSIM) | Pixel-level and perceptual check of rebuilt sections |
 | Image checks | Pillow + numpy (files), `rendered_audit.js` (pages) | See `src/section_forge/image_audit/README.md` |
-| Library store | SQLite (metadata) + LanceDB (vectors) | Local, zero-ops, file-based |
+| Library store | SQLite (metadata + float32 vectors), numpy brute-force search | One file, zero-ops; fast enough for tens of thousands of sections |
 | Library API | MCP server, official `mcp` Python SDK | The agent queries it as tools |
-| Embeddings | Voyage multimodal (screenshot + spec text); local fallback | Search by look *and* by structure |
+| Section features | Local, deterministic: visual (colour/edge grid, tone, hue), structure and content-shape vectors + mood tags | Search by look, structure and content fit; explainable; no API key. Hosted multimodal embeddings optional later |
 | CLI / validation / tests | Typer, Pydantic + jsonschema, pytest | |
 
 **Generated websites (Next.js)**
@@ -124,7 +124,7 @@ section-forge/
 4. **Interactions**: hover/focus/active/pressed states (style deltas per state), scroll-triggered effects (sample transforms/opacity across scroll positions), `document.getAnimations()` for durations, delays, easings, staggers; carousels, accordions, tabs, sticky behaviour.
 5. **Content slots**: which elements are content, with max/ideal lengths, media aspect ratios.
 6. **Verify**: generate a neutral (grey-box, placeholder text) rebuild from the spec, screenshot at each breakpoint, pixel-diff layout against the source. Loop until layout diff < threshold (default 3% at each breakpoint) or flag for review. This rebuild is internal-only; it is never shipped.
-7. Store spec + embeddings in the library (`status: verified`).
+7. Store the spec in the library (`upsert_section` with the passing verify report → `verified`).
 
 ## 6. Build
 
@@ -135,7 +135,7 @@ section-forge/
 ## 7. RAG & anti-repetition (summary)
 
 Full detail in [RAG.md](RAG.md).
-- Every captured section is stored once with its spec, screenshots and embeddings → research reuses it without re-crawling.
+- Every captured section is stored once with its spec, screenshots, feature vectors and the agent's rubric score → research reuses it without re-crawling or re-scoring.
 - Every build records which sections it used and a **site fingerprint** (section archetype sequence + layout embedding + token profile).
 - Retrieval penalises recently used / frequently used sections and source sites, and uses MMR so chosen sections differ from each other.
 - A new build must be at least a minimum distance from every previous fingerprint; if not, research swaps sections until it is.
@@ -154,7 +154,7 @@ Full detail in [RAG.md](RAG.md).
 | M0 | Repo + plan | This document, schemas, skill/agent drafts pushed |
 | M0.5 | Design standard + image checks | design-principles, rich skill references, image-audit skill and working checker (done) |
 | M1 | Capture engine | `sf capture crawl / segment / section / verify / diff`, tested on local fixtures and live Framer templates (done) |
-| M2 | Library + MCP | `search_sections`, `get_spec`, `record_usage`, `check_novelty`, `coverage_report` working on local data |
+| M2 | Library + MCP | `section-library` MCP (search_sections, get_spec, upsert_section, rate_section, check_novelty, record_usage, coverage_report) on local data, tested in-process and over stdio, smoke-tested with live Framer crawls (done) |
 | M3 | Design Research skill | Produces a valid section plan from a sample brief, crawling only for gaps |
 | M4 | Reverse-Engineer skill | Produces specs that pass the rebuild + diff loop on 20 sample sections |
 | M5 | Builder | End-to-end: brief → running site passing the QA gate |
@@ -164,6 +164,6 @@ Full detail in [RAG.md](RAG.md).
 ## 10. Open questions
 
 1. ~~Generated-site stack~~: decided, Next.js (agent in Python).
-2. Embeddings provider: Voyage (hosted) or fully local?
+2. ~~Embeddings provider~~: local feature vectors for now (see RAG.md); revisit hosted multimodal embeddings if text-to-look search is needed.
 3. Should the user approve the section plan before reverse-engineering starts (default: yes)?
 4. Novelty threshold and how far back to compare (all builds, or per client)?

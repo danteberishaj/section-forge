@@ -134,6 +134,7 @@ def crawl(out_dir: str | Path = "data/crawls", options: CrawlOptions | None = No
 
         # 1. Collect template pages from the lists, in list order, de-duplicated.
         slugs: list[tuple[str, str]] = []
+        ranks: dict[str, dict[str, int]] = {}  # slug → {list name: 1-based rank}
         for name in o.lists:
             url = list_url(name, o.category, o.base_url)
             if not allowed(url):
@@ -142,10 +143,12 @@ def crawl(out_dir: str | Path = "data/crawls", options: CrawlOptions | None = No
             log(f"list {name}: {url}")
             page.goto(url, wait_until="domcontentloaded")
             page.wait_for_timeout(1500)
-            for path in template_links(page):
+            for rank, path in enumerate(template_links(page), 1):
                 slug = TEMPLATE_HREF.match(path)[1]
+                ranks.setdefault(slug, {})[LIST_ALIASES.get(name, name) if not o.category else f"category:{o.category}"] = rank
                 if slug in o.skip:
-                    index["skipped"].append({"slug": slug, "reason": "already in library"})
+                    if not any(s.get("slug") == slug for s in index["skipped"]):
+                        index["skipped"].append({"slug": slug, "reason": "already in library"})
                 elif slug not in {s for s, _ in slugs}:
                     slugs.append((slug, name))
             if o.category:
@@ -154,7 +157,7 @@ def crawl(out_dir: str | Path = "data/crawls", options: CrawlOptions | None = No
         # 2. Each template: meta + preview link → segment the preview's home page.
         for slug, from_list in slugs[: o.max_templates]:
             t_url = urljoin(o.base_url, f"/marketplace/templates/{slug}/")
-            entry = {"slug": slug, "list": from_list, "category": o.category, "template_url": t_url}
+            entry = {"slug": slug, "list": from_list, "ranks": ranks.get(slug, {}), "category": o.category, "template_url": t_url}
             index["templates"].append(entry)
             if not allowed(t_url):
                 entry["error"] = "robots"

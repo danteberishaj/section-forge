@@ -58,6 +58,18 @@ def test_crawl_fixture_marketplace(fixture_server, tmp_path):
     assert json.loads((run / "index.json").read_text(encoding="utf-8"))["templates"]
     shots = list((run / "alpha").glob("section-*.png"))
     assert len(shots) == 7
+    assert by["beta"]["ranks"] == {"trending": 2, "best": 1}
+
+    # crawl → library
+    from section_forge.library.db import Library
+    from section_forge.library.ingest import ingest_crawl
+    from section_forge.library.search import search_sections
+    with Library(tmp_path / "lib") as lib:
+        r = ingest_crawl(lib, run)
+        assert len(r["sources"]) == 2 and len(r["sections"]) == 7 + 6
+        assert lib.source(r["sources"][1])["lists"] == {"trending": 2, "best": 1}
+        found = search_sections(lib, "pricing")
+        assert {c["source"]["template"] for c in found["candidates"]} == {"alpha", "beta"}
 
 
 @pytest.mark.browser

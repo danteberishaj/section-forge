@@ -12,6 +12,7 @@ dependencies = [
     "jsonschema>=4.23",
     "pydantic>=2.10",
     "axe-playwright-python>=0.1.10",
+    "mcp>=2.3.0",
 ]
 
 [project.scripts]

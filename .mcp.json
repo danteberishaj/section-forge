@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "section-library": {
+      "command": "uv",
+      "args": ["run", "sf", "library", "serve"]
+    }
+  }
+}

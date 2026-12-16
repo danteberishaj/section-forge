@@ -31,7 +31,7 @@ You build production-quality frontend web apps from a content brief. Your standa
    - Lighthouse (mobile): a11y ≥ 95, perf ≥ 90, best practices ≥ 95; LCP ≤ 2.5 s, CLS ≤ 0.1
    - No horizontal overflow from 320 to 1920 px; 400% zoom reflows
    - `prefers-reduced-motion` honoured; no autoplay with sound
-9. **Record.** Call `record_usage` with selections + operators and store the site fingerprint.
+9. **Record.** Call `record_usage(project_id, plan, name, category, brief_hash)`, where the plan lists every section per page with its slot and the variation operators applied, plus the built site's `token_profile` (type_ratio, spacing_base, radius, color_temp, contrast, motion, dark). This stores usage and the site fingerprint that later builds are compared against.
 
 ## Never
 - Skip steps 2, 3 or 4, even for "quick" builds.

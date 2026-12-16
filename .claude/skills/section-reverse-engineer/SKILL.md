@@ -86,7 +86,8 @@ It captures the rebuild exactly like the source and writes `verify/verify-report
 If a check fails, fix the spec and repeat (max 4 rounds), else mark `needs-review` with the diff images. The grey-box rebuild is for verification only and is never shipped.
 
 ## Step 10: Store
-`upsert_section` with the spec, embeddings (visual, structure, content_shape) and `capture_depth: verified`.
+- After step 2: `upsert_section(capture_dir=data/captures/<id>, archetype=<slot>)` → the section becomes `captured`, gains motion/type tags and gets vectors.
+- After step 9 passes: `upsert_section(section_id, verify_report=<capture>/verify/verify-report.json, spec_path=<spec.json>)` → `verified`. A failed report is not marked.
 
 ---
 

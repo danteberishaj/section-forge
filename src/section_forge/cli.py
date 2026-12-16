@@ -31,7 +31,14 @@ def _register_capture() -> None:
     app.add_typer(capture_app, name="capture")
 
 
+def _register_library() -> None:
+    from section_forge.library.cli import library_app
+
+    app.add_typer(library_app, name="library")
+
+
 _register_capture()
+_register_library()
 
 
 @image_app.command("files")

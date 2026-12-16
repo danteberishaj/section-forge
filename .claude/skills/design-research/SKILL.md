@@ -58,8 +58,12 @@ For each page, list slots in narrative order using `references/page-narratives.m
 
 ## Step 4: Library first, crawl only for gaps
 
-1. For each slot call `search_sections(slot, content_shape, mood, project_id, k=20)` on the library MCP. Never crawl before searching.
-2. Call `coverage_report(category)`. A slot has a **gap** when fewer than 6 candidates survive the diversity filters, or the best ones are older than 90 days.
+1. Call `coverage_report(category, project_id)` on the `section-library` MCP to see which archetypes are thin.
+2. For each slot, in page order, call `search_sections(slot, content_shape, mood, project_id, selected=<ids picked so far>, plan_size=<sections on the page>)`. Never crawl before searching.
+   - `content_shape` uses the numbers from step 3, e.g. `{"headings": 1, "items": 3, "words": 60, "images": 1, "price": true}`.
+   - `mood` uses the direction's tags: tone `dark|light|mid-tone`, colour `muted|vivid|balanced-colour`, `warm|cool`, `airy|dense`, `image-led|text-led|video`, `motion:subtle|rich`, plus your own tags from earlier ratings.
+   - Results are already filtered (nothing from the last 5 projects, no source over 40 %) and carry score `components`. Open the `screenshot` of the top few before choosing.
+   - A slot has a **gap** when the result says `gap: true` (fewer than 6 left) or the best candidates are `stale`.
 3. For gaps only, run a targeted crawl:
    `uv run sf capture crawl --list trending,best --category <category> --max-templates 5 --skip <slugs already in the library>`
    Framer's lists are **Trending** (`/marketplace/templates/`) and **Best** (`/explore/best/`); `featured` and `top-rated` are accepted as aliases. Categories: portfolio, software, agency, ecommerce, professional-services, health, publishing, real-estate, hospitality, events. For each template it opens the "Show Preview" site, splits the home page into sections and saves `data/crawls/<run>/<slug>/sections.json` (selector, archetype guess, outline, size) with a 1440 px screenshot per section. Look at the screenshots: archetype guesses come from Framer layer names and structure and can be wrong. From M2 these are upserted into the library; then search again.
@@ -88,7 +92,8 @@ Choose one candidate per slot so the **page works as a whole**:
 - **Single signature:** the signature idea from step 2 appears in 2–3 places, not everywhere.
 - **Diversity rules:** ≥ 3 distinct source sites per page; no source site > 40% of the plan; don't take a template's section sequence.
 - **Coherence check:** could these sections share one type system, one spacing scale and one colour system after re-skinning? If one fights the rest (e.g. one brutalist section among soft rounded ones), swap it.
-- **Novelty:** call `check_novelty(project_id, plan)`. If it fails, swap the section contributing most to the similarity (max 5 rounds), then report.
+- **Cache your scoring:** after scoring a candidate with the rubric, call `rate_section(section_id, score, notes, tags, archetype?)` so the next build reuses it (and fixes a wrong archetype guess).
+- **Novelty:** call `check_novelty(plan, project_id)` with `{"pages": {"home": [{"section_id", "slot"}]}}`. If `ok` is false, fix any `rule_problems`, then replace `suggest_swap` with the next candidate for that slot (max 5 rounds), then report.
 
 ## Step 8: Fit notes
 

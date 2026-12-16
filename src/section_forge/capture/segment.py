@@ -81,6 +81,33 @@ def segment_page(page: Page) -> tuple[list[dict], dict]:
     return res, meta
 
 
+def _flat(path: Path) -> bool:
+    from PIL import Image, ImageStat
+    return max(ImageStat.Stat(Image.open(path).convert("L")).stddev) < 1.5
+
+
+def _shoot_fixed_bar(page: Page, selector: str, box: dict, shot: Path) -> None:
+    """Navs often hide on scroll-down and only come back on a real scroll-up."""
+    def take() -> None:
+        try:
+            page.locator(selector).first.screenshot(path=str(shot), animations="disabled", timeout=5000)
+        except Exception:  # noqa: BLE001
+            page.screenshot(path=str(shot), clip={"x": 0, "y": 0, "width": box["w"], "height": max(1, box["h"])}, animations="disabled")
+
+    page.evaluate("window.scrollTo(0, 800)")
+    page.wait_for_timeout(200)
+    page.mouse.move(box["w"] / 2, 400)
+    for _ in range(4):
+        page.mouse.wheel(0, -300)
+        page.wait_for_timeout(80)
+    page.wait_for_timeout(800)
+    take()
+    if _flat(shot):  # still hidden: shoot it on a fresh load, before any scrolling
+        page.reload(wait_until="networkidle")
+        page.wait_for_timeout(800)
+        take()
+
+
 def shallow_capture(page: Page, out_dir: Path, max_height: int = 4000) -> list[dict]:
     """Segment the current page and screenshot each section into out_dir. Page must already be scrolled through."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -88,27 +115,23 @@ def shallow_capture(page: Page, out_dir: Path, max_height: int = 4000) -> list[d
         old.unlink()
     segs, meta = segment_page(page)
     # Hide floating widgets (template badges, chat bubbles, cookie bars) so they don't sit on every screenshot.
-    page.evaluate("""() => { const vw = document.documentElement.clientWidth;
+    navs = [s["selector"] for s in segs if s["fixed"]]
+    page.evaluate("""navSels => { const vw = document.documentElement.clientWidth;
+        const navs = navSels.map(s => document.querySelector(s)).filter(Boolean);
         for (const el of document.querySelectorAll('body *')) {
-            const cs = getComputedStyle(el);
-            if (cs.position !== 'fixed') continue;
+            if (getComputedStyle(el).position !== 'fixed') continue;
+            if (navs.some(n => n === el || n.contains(el) || el.contains(n))) continue;  // the nav bar itself
             const r = el.getBoundingClientRect();
             if (r.top > 10 || r.width < vw * 0.5 || /badge/i.test(el.id + ' ' + el.className)) el.style.setProperty('visibility', 'hidden', 'important');
-        } }""")
+        } }""", navs)
     page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_timeout(300)
-    for seg in segs:
+    for seg in sorted(segs, key=lambda s: s["fixed"]):  # fixed bars last: their fallback may reload the page
         shot = out_dir / f"section-{seg['index']:02d}-{seg['archetype']}.png"
         b = seg["box"]
         try:
             if seg["fixed"]:
-                # Navs often hide on scroll: show the top of the page and shoot the bar where it is now.
-                page.evaluate("window.scrollTo(0, 0)")
-                page.wait_for_timeout(700)
-                try:
-                    page.locator(seg["selector"]).first.screenshot(path=str(shot), animations="disabled", timeout=5000)
-                except Exception:  # noqa: BLE001
-                    page.screenshot(path=str(shot), clip={"x": 0, "y": 0, "width": b["w"], "height": max(1, b["h"])}, animations="disabled")
+                _shoot_fixed_bar(page, seg["selector"], b, shot)
             else:
                 page.screenshot(path=str(shot), full_page=True, animations="disabled",
                                 clip={"x": b["x"], "y": b["y"], "width": b["w"], "height": min(b["h"], max_height)})
