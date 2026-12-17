@@ -23,6 +23,7 @@ FONTS = {
     "humanist-serif": ("Source Serif 4", "Source_Serif_4", "readable text serif"),
     "editorial-serif": ("Newsreader", "Newsreader", "editorial display serif"),
     "soft-serif": ("Fraunces", "Fraunces", "soft, warm display serif with character"),
+    "contrast-serif": ("Playfair Display", "Playfair_Display", "high-contrast, expressive display serif (variable 400–900)"),
     "mono": ("Geist Mono", "Geist_Mono", "monospace for data"),
 }
 DEFAULT_PAIR = {"display": "technical-grotesk", "body": "humanist-sans"}

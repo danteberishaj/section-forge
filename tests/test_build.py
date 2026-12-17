@@ -213,3 +213,13 @@ def test_srcset_resolution_and_roving_tabindex(tmp_path, browser):
     fails = [f for f in res["findings"] if f.get("check") == "resolution" and f.get("status") == "fail"]
     assert not fails, fails
     assert n == 1
+
+
+def test_contrast_serif_is_a_serif_display_with_a_serif_fallback(tmp_path):
+    from section_forge.build.tokens import FONTS, _fallback
+    family, imp, notes = FONTS["contrast-serif"]
+    system = {"fonts": {"display": {"family": family, "import": imp, "generic": "serif" if "serif" in notes else "sans-serif"},
+                        "body": {"family": "Manrope", "import": "Manrope", "generic": "sans-serif"}}}
+    ts = fonts_ts(system)
+    assert "Playfair_Display(" in ts and "Manrope(" in ts
+    assert _fallback(system["fonts"]["display"]) == "ui-serif, Georgia, serif"

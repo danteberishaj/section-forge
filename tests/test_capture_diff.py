@@ -38,3 +38,27 @@ def test_size_mismatch(tmp_path):
     Image.open(a).crop((0, 0, 600, 380)).save(tmp_path / "b.png")
     r = compare(a, tmp_path / "b.png")
     assert r.size_mismatch
+
+
+def _band(path, fill_to, size=(600, 400), page="#ec3a26", fill="#2a0f2b"):
+    """A dark section on a red page: the section's fill ends at row `fill_to`, the rest of the frame is page."""
+    img = Image.new("RGB", size, page)
+    ImageDraw.Draw(img).rectangle((0, 0, size[0], fill_to - 1), fill=fill)
+    img.save(path)
+    return path
+
+
+def test_edge_moved_out_of_frame_within_tolerance_lines_up(tmp_path):
+    # Sorbet footer at 1440: the source's fill stops 2 device px short of the frame (page colour shows below);
+    # the grey-box's fill reaches the frame, so its edge is outside the image. That edge moved 2 px (= tolerance).
+    a = _band(tmp_path / "a.png", 398)
+    b = _band(tmp_path / "b.png", 400)
+    d = compare(a, b, tolerance_px=2, tile_px=96)
+    assert d.edge_pct == 0 and d.tile_edge_pct == 0
+
+
+def test_edge_moved_out_of_frame_beyond_tolerance_still_fails(tmp_path):
+    a = _band(tmp_path / "a.png", 392)   # 8 px short of the frame: a real gap, not rounding
+    b = _band(tmp_path / "b.png", 400)
+    d = compare(a, b, tolerance_px=2, tile_px=96)
+    assert d.tile_edge_pct > 20 and d.edge_pct > 1

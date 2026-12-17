@@ -93,6 +93,15 @@ def compare(a_path: str | Path, b_path: str | Path, diff_out: str | Path | None 
         return m
     edges = ea | eb
     mismatched = (ea & ~dilate(eb)) | (eb & ~dilate(ea))
+    # The frame: Sobel can't see an edge on the border row, so an edge within `tolerance_px` of the frame may have
+    # its counterpart just outside the other image (sub-pixel clip rounding). Such an edge has moved no more than the
+    # tolerance, so it is not judged; an edge further in is judged as everywhere else.
+    band = max(1, tolerance_px) + 1
+    if min(edges.shape) > 2 * band:
+        inner = np.zeros_like(edges)
+        inner[band:-band, band:-band] = True
+        edges &= inner
+        mismatched &= inner
     edge_pct = float(mismatched.sum() / max(1, edges.sum()) * 100)
     tile_pct, tile = _worst_tile(mismatched, edges, tile_px)
 

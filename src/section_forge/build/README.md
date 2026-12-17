@@ -64,3 +64,10 @@ A neighbourhood pet shop with grooming: 11 sections from 6 sources (novelty 0.71
 - The first photo build exposed three measurement bugs, all fixed with tests and with no threshold changed. Resolution read the density-corrected `naturalWidth` of srcset images. The media check didn't know the export manifest. The keyboard walk counted roving-tabindex tabs as Tab stops.
 
 Review and content gaps (booking URL, logo, privacy page, copy approval): `projects/whiskerwood/build/review/review.md`.
+
+## Whiskerwood B (variant: same brief and photos, bolder sections)
+
+Same brief and the same ten approved photos, a new direction (characterful, lively, crafted; signature: tilted snapshot prints) and 11 different sections from 8 sources (novelty 0.78): a giant-word hero (sorbet) with a pausable marquee, a horizontal department accordion (kringle) on native exclusive `<details name>`, an editorial grooming collage (mod-rane), a staircase of steps (feminist), a manifesto with inline photo pills (auvr-n), a tilted testimonial deck (kringle), a price menu board (moka-cafe), a ruled FAQ (wildstay) and a visit card with a breakout snapshot (hotpress). Palette: Design Seeds' Mineral (apricot, aubergine, terracotta, brick band). Type: the new `contrast-serif` personality (Playfair Display) with Manrope. 14 photo slots from the 10 files (crops checked; 78 exports). Gate: all 16 checks; Lighthouse mobile 90–94 across runs (total blocking time flagged), desktop 100.
+
+- One spec (sorbet's footer) failed verify on a frame-edge artefact: its bottom edge moved 1 device px out of the frame. Fixed in `capture/diff.py` with tests (and a negative control); no threshold changed.
+- Hero scroll drift is a CSS scroll timeline, not script: Motion's `useScroll` cost measurable blocking time on a throttled phone.

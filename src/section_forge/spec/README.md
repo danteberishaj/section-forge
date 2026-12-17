@@ -29,6 +29,8 @@ video, links and fonts. Font families are kept only as a reference for picking a
 
 Source and grey-box are drawn by the same wireframe script, so a complete spec matches closely. Pass, per breakpoint
 (edges may move 1 CSS px): layout-edge mismatch ≤ 1 %, worst 48×48 CSS px tile ≤ 20 %, SSIM ≥ 0.98, size within 2 px.
+The same 1 CSS px applies at the image frame: an edge within it of the border can have its counterpart just outside
+the other image (sub-pixel clip rounding), so that band isn't judged; edges further in are.
 Negative controls (a 4 px move, a dropped element, a wrong radius, a wrong background) all fail.
 
 Scope: this proves the spec recorded every visible element with the right box, colour and shape at each breakpoint.
