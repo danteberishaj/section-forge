@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "concept.schema.json",
+  "title": "Creative concept",
+  "description": "Three contrasting concepts borrowed from outside web design; one is picked (docs/design-principles.md §15).",
+  "type": "object",
+  "required": [
+    "project",
+    "status",
+    "boldness",
+    "concepts",
+    "picked",
+    "picked_by",
+    "rationale"
+  ],
+  "properties": {
+    "project": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved"
+      ]
+    },
+    "boldness": {
+      "enum": [
+        "safe",
+        "bold",
+        "wild"
+      ]
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "recent_territories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "concepts": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "territory",
+          "name",
+          "big_idea",
+          "type_voice",
+          "layout_devices",
+          "colour_behaviour",
+          "image_treatment",
+          "motion_signature",
+          "set_pieces",
+          "moves"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "territory": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "borrowed_from": {
+            "type": "string"
+          },
+          "fit": {
+            "type": "number"
+          },
+          "big_idea": {
+            "type": "string",
+            "minLength": 10,
+            "description": "One sentence a client would repeat"
+          },
+          "type_voice": {
+            "type": "string"
+          },
+          "layout_devices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "colour_behaviour": {
+            "type": "string"
+          },
+          "image_treatment": {
+            "type": "string"
+          },
+          "motion_signature": {
+            "type": "string"
+          },
+          "set_pieces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "oversize-type",
+                "break-grid",
+                "overlap",
+                "tilt",
+                "color-block",
+                "collage",
+                "sticker",
+                "marquee",
+                "deck",
+                "stagger-layout",
+                "scroll-moment",
+                "pin-story",
+                "horizontal-run",
+                "mask-reveal",
+                "pointer-play"
+              ]
+            },
+            "minItems": 2
+          },
+          "mood_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "picked": {
+      "type": "string"
+    },
+    "picked_by": {
+      "enum": [
+        "auto",
+        "agent",
+        "user"
+      ]
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 20
+    }
+  }
+}

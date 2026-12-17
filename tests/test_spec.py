@@ -218,3 +218,23 @@ def test_capture_guarded_kills_a_stalled_child(monkeypatch):
     monkeypatch.setattr(pl, "_CAPTURE", "import time; time.sleep(60)")
     with pytest.raises(TimeoutError):
         pl.capture_guarded("https://example.test/", "#x", Path("."), log=lambda m: None, timeout_s=2, attempts=1)
+
+
+def test_rgb_hex_reads_css_color_4_srgb():
+    from section_forge.spec.build import rgb_hex
+    assert rgb_hex("rgb(235, 221, 207)") == "#ebddcf"
+    assert rgb_hex("color(srgb 0.921569 0.866667 0.811765)") == "#ebddcf"
+    assert rgb_hex("color(srgb 0.921569 0.866667 0.811765 / 0.7)") == "#ebddcfb2"
+    assert rgb_hex("transparent") is None
+
+
+def test_greybox_scales_a_counter_scaled_leaf_inside_a_scaled_ancestor():
+    from section_forge.spec.greybox import _transform
+    n = {"pre": {"x": 0, "y": 0, "w": 36, "h": 20},
+         "styles": {"width": "41.5469px", "transform": "matrix(1.15385, 0, 0, 1.15385, -20.7734, -6)", "transformOrigin": "20.7734px 23px"}}
+    out = _transform(n)
+    k = 36 / 41.5469
+    assert f"{round(-20.7734 * k, 4)}" in out and f"{round(-6 * k, 4)}" in out and "matrix(1.15385, 0.0, 0.0, 1.15385" in out
+    assert f"{round(20.7734 * k, 4)}px {round(23 * k, 4)}px" in out
+    same = {"pre": {"x": 0, "y": 0, "w": 40, "h": 20}, "styles": {"width": "40px", "transform": "matrix(0.9, 0.4, -0.4, 0.9, 0, 0)", "transformOrigin": "20px 10px"}}
+    assert _transform(same) == ";transform:matrix(0.9, 0.4, -0.4, 0.9, 0, 0);transform-origin:20px 10px"   # unscaled context: unchanged

@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from section_forge.library import features as F
+from section_forge.library import expressive as X
 from section_forge.library.db import Library, now, short_id
 
 DEPTH_ORDER = {"shallow": 0, "captured": 1, "verified": 2}
@@ -71,6 +72,7 @@ def _upsert_section(lib: Library, row: dict, visual_png: Path | None) -> str:
     if shot_rel:
         vis = F.visual_features(lib.abs(shot_rel))
         pending["visual"] = vis
+        pending["expressive"] = X.raw_features(lib.abs(shot_rel))
         auto_tags += F.visual_tags(vis)
     if outline:
         pending["structure"] = F.structure_vector(outline, box)

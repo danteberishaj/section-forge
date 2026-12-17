@@ -45,7 +45,7 @@ CREATE INDEX IF NOT EXISTS section_source ON section(source_site_id);
 
 CREATE TABLE IF NOT EXISTS section_vector (
   section_id  TEXT NOT NULL REFERENCES section(id) ON DELETE CASCADE,
-  kind        TEXT NOT NULL CHECK (kind IN ('visual','structure','content')),
+  kind        TEXT NOT NULL CHECK (kind IN ('visual','structure','content','expressive')),
   vec         BLOB NOT NULL,
   PRIMARY KEY (section_id, kind)
 );

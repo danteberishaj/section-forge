@@ -32,7 +32,11 @@ JS_FOCUSABLES = """() => {
   const visible = (el) => { if (el.closest('[inert], dialog:not([open])')) return false;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return false;
     return el.getClientRects().length > 0; };
-  const els = [...document.querySelectorAll(sel)].filter(el => el.tabIndex >= 0).filter(visible);
+  // a native radio group is one Tab stop (arrow keys move within it): count its checked radio, or its first if none is
+  const tabStop = (el) => { if (el.type !== 'radio' || !el.name) return true;
+    const group = [...(el.form || document).querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]`)].filter(visible);
+    const checked = group.find(r => r.checked); return el === (checked || group[0]); };
+  const els = [...document.querySelectorAll(sel)].filter(el => el.tabIndex >= 0).filter(visible).filter(tabStop);
   els.forEach((el, i) => el.setAttribute('data-qa-i', i));
   return els.length;
 }"""
@@ -207,6 +211,28 @@ def overflow(browser: Browser, url: str) -> list[dict]:
                   "320 px also covers 400% zoom of a 1280 px window (WCAG 1.4.10)")]
 
 
+FINISH_WIDTHS = (1440, 390)
+
+
+def finish(browser: Browser, url: str) -> list[dict]:
+    """Broken details a screenshot shows at once (docs/design-verdicts.md): text overflowing its box, text colliding
+    with text, text clipped by an ancestor. No allowance; an intended bleed is marked data-bleed."""
+    from .review import JS_FINISH
+    found = {}
+    for w in FINISH_WIDTHS:
+        page = _page(browser, w)
+        page.goto(url, wait_until="networkidle")
+        scroll_through(page)
+        page.add_style_tag(content="*,*::before,*::after{animation:none!important;transition:none!important}")
+        found[w] = page.evaluate(JS_FINISH)
+        page.context.close()
+    out = []
+    for k, label in (("overflow", "text inside its box"), ("collisions", "no text colliding with text"), ("clipped", "no text clipped by an ancestor")):
+        bad = {w: f[k][:5] for w, f in found.items() if f[k]}
+        out.append(check(f"finish.{k}", not bad, {"widths": list(FINISH_WIDTHS), "found": bad}, label))
+    return out
+
+
 def reduced_motion(browser: Browser, url: str) -> list[dict]:
     page = _page(browser, 1440, reduced_motion="reduce")
     page.goto(url, wait_until="networkidle")
@@ -371,7 +397,7 @@ def run_gate(project_dir: Path, *, run_lighthouse: bool = True, log=print) -> di
         browser = p.chromium.launch()
         try:
             for name, fn in (("axe", lambda: axe(browser, url)), ("keyboard", lambda: keyboard(browser, url)),
-                             ("overflow", lambda: overflow(browser, url)), ("reduced motion", lambda: reduced_motion(browser, url)),
+                             ("overflow", lambda: overflow(browser, url)), ("finish", lambda: finish(browser, url)), ("reduced motion", lambda: reduced_motion(browser, url)),
                              ("no-JS", lambda: no_js(browser, url)), ("content", lambda: content(browser, url, project_dir, brief)),
                              ("images", lambda: images(browser, url))):
                 log(f"  {name} …")

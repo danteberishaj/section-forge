@@ -1,0 +1,66 @@
+{
+ "verdicts": [
+  {
+   "build": "whiskerwood-d",
+   "brief": "whiskerwood",
+   "date": "2026-12-17",
+   "verdict": "good",
+   "quote": "this is good",
+   "territory": "nature-film",
+   "territory_at_fault": false,
+   "screenshots": [
+    "docs/verdicts/whiskerwood-d.jpg",
+    "docs/verdicts/whiskerwood-d-hero.jpg"
+   ],
+   "scorecard": {
+    "hero_display_vw": 11.1,
+    "display_ratio": 12.16,
+    "overlaps": 11,
+    "rotated": 0,
+    "colour_bands": 3,
+    "accent_fields": 1,
+    "pinned_scenes": 2,
+    "scroll_moments": 25,
+    "load_animations": 4,
+    "accent_share": 0.0581
+   }
+  },
+  {
+   "build": "whiskerwood-b",
+   "brief": "whiskerwood",
+   "date": "2026-12-17",
+   "verdict": "fine",
+   "quote": "a fine design but not good",
+   "territory": "scrapbook",
+   "territory_at_fault": true,
+   "screenshots": [
+    "docs/verdicts/whiskerwood-b.jpg"
+   ],
+   "scorecard": {
+    "hero_display_vw": 15.56,
+    "display_ratio": 12.44,
+    "overlaps": 18,
+    "rotated": 8,
+    "colour_bands": 3,
+    "accent_fields": 1,
+    "pinned_scenes": 0,
+    "scroll_moments": 41,
+    "load_animations": 17,
+    "accent_share": 0.0439
+   }
+  },
+  {
+   "build": "whiskerwood-c-v1",
+   "brief": "whiskerwood",
+   "date": "2026-12-17",
+   "verdict": "rejected",
+   "quote": "very very ugly",
+   "territory": "shop-sign",
+   "territory_at_fault": false,
+   "screenshots": [
+    "docs/verdicts/whiskerwood-c-v1.jpg"
+   ],
+   "scorecard": null
+  }
+ ]
+}

@@ -8,6 +8,8 @@ from pathlib import Path
 from section_forge.library.db import Library
 
 from . import brief as B
+from . import concept as CO
+from . import creative as CR
 from .compose import compose, dumps
 from .gather import CrawlFn, default_crawl, gather, write_candidates
 from .report import image_report_md, section_plan_md
@@ -29,6 +31,11 @@ def run(brief_path: str | Path, *, out: str | Path | None = None, crawl: bool = 
     plan_dir.mkdir(parents=True, exist_ok=True)
     direction = B.load_direction(plan_dir)
     mood, avoid = B.mood_tags(brief, direction)
+    boldness = CR.level(brief)
+    concept = CO.picked(CO.load(plan_dir))
+    if concept and not (direction or {}).get("mood_tags"):
+        mood = list(dict.fromkeys(mood + concept.get("mood_tags", [])))
+        avoid = [t for t in avoid if t not in mood]
     framer_cat, _ = B.site_type(brief)
     derived = B.derive_slots(brief)
     all_slots = [s for slots in derived["pages"].values() for s in slots]
@@ -40,7 +47,7 @@ def run(brief_path: str | Path, *, out: str | Path | None = None, crawl: bool = 
         write_candidates(plan_dir, all_slots, gathered)
         kw = {"tau": tau} if tau is not None else {}
         plan = compose(lib, derived["pages"], brief=brief, project_id=brief["project"], mood=mood, avoid=avoid, picks=picks,
-                       density=(direction or {}).get("density"), **kw)
+                       density=(direction or {}).get("density"), boldness=boldness, concept=concept, **kw)
 
     plan["dropped_slots"] = derived["dropped"]
     plan["research"] = {k: gathered[k] for k in ("gaps_before", "gaps_after", "crawled_templates", "crawl_rounds")}

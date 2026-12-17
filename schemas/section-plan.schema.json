@@ -72,7 +72,22 @@
                       "media-swap",
                       "density",
                       "motion-swap",
-                      "surface"
+                      "surface",
+                      "oversize-type",
+                      "break-grid",
+                      "overlap",
+                      "tilt",
+                      "color-block",
+                      "collage",
+                      "sticker",
+                      "marquee",
+                      "deck",
+                      "stagger-layout",
+                      "scroll-moment",
+                      "pin-story",
+                      "horizontal-run",
+                      "mask-reveal",
+                      "pointer-play"
                     ]
                   }
                 },
@@ -190,6 +205,49 @@
                     "agent",
                     "user"
                   ]
+                },
+                "creative": {
+                  "type": "object",
+                  "description": "Expressiveness and the creative moves this section must make",
+                  "properties": {
+                    "expressive": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "label": {
+                      "enum": [
+                        "set-piece",
+                        "steady",
+                        "plain"
+                      ]
+                    },
+                    "moves": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "oversize-type",
+                          "break-grid",
+                          "overlap",
+                          "tilt",
+                          "color-block",
+                          "collage",
+                          "sticker",
+                          "marquee",
+                          "deck",
+                          "stagger-layout",
+                          "scroll-moment",
+                          "pin-story",
+                          "horizontal-run",
+                          "mask-reveal",
+                          "pointer-play"
+                        ]
+                      }
+                    },
+                    "crafted_detail": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -301,6 +359,58 @@
         },
         "crawl_rounds": {
           "type": "array"
+        }
+      }
+    },
+    "creative": {
+      "type": "object",
+      "description": "Page-level creativity rules and how the draft met them",
+      "properties": {
+        "boldness": {
+          "enum": [
+            "safe",
+            "bold",
+            "wild"
+          ]
+        },
+        "concept": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "concept_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "set_pieces": {
+          "type": "integer"
+        },
+        "required_set_pieces": {
+          "type": "integer"
+        },
+        "plain_runs": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "swaps": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "unmet": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     }

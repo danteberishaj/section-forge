@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "design-verdicts.schema.json",
+  "title": "Design verdicts",
+  "description": "The user's verdicts on finished builds. Written up with screenshots and rules in docs/design-verdicts.md.",
+  "type": "object",
+  "required": ["verdicts"],
+  "additionalProperties": false,
+  "properties": {
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["build", "brief", "date", "verdict", "quote", "territory", "territory_at_fault", "screenshots"],
+        "additionalProperties": false,
+        "properties": {
+          "build": {"type": "string", "description": "projects/<build>"},
+          "brief": {"type": "string", "description": "The brief it was built from (variants share one)"},
+          "date": {"type": "string", "format": "date"},
+          "verdict": {"enum": ["rejected", "fine", "good"], "description": "rejected: never repeat. fine: the bar to beat. good: the reference to learn from, never to copy"},
+          "quote": {"type": "string", "description": "The user's own words"},
+          "territory": {"type": ["string", "null"], "description": "The concept territory (research/concept.py TERRITORIES)"},
+          "territory_at_fault": {"type": "boolean", "description": "Did the concept itself fail (true), or only its execution (false)? Only a failed concept lowers its territory's score"},
+          "screenshots": {"type": "array", "items": {"type": "string"}},
+          "scorecard": {
+            "type": ["object", "null"],
+            "description": "The design review's creativity measures at 1440 (build/review/review.json)",
+            "additionalProperties": {"type": "number"}
+          }
+        }
+      }
+    }
+  }
+}

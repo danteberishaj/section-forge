@@ -43,10 +43,13 @@ def verify_spec(spec: dict, capture_dir: str | Path, thresholds: Thresholds | No
                 report["passed"] = False
                 continue
             page_path = out / f"greybox-{bp}.html"
-            page_path.write_text(greybox_html(spec, bp), encoding="utf-8")
+            html = greybox_html(spec, bp)
+            page_path.write_text(html, encoding="utf-8")   # kept for inspection
             ctx = browser.new_context(viewport={"width": int(bp), "height": VIEWPORT_HEIGHT.get(int(bp), 900)}, device_scale_factor=dpr)
             page = ctx.new_page()
-            page.goto(page_path.resolve().as_uri())
+            # The grey-box is self-contained, so load it as content: a file:// URL fails past Windows' 260-character
+            # path limit when the capture lives under a long project path.
+            page.set_content(html, wait_until="load")
             page.evaluate(wire, {"selector": "#sf-root", "on": True, "bg": spec["layout"][bp].get("background")})
             shot = out / f"wire-{bp}.png"
             page.locator("#sf-root").screenshot(path=str(shot), animations="disabled")

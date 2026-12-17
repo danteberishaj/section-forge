@@ -1,7 +1,8 @@
 """Build briefs: one readable page per planned section, joining the plan's decisions (fit, content, operators, risks)
 with what its verified spec measured (layout per breakpoint, type ladder, slots, interactions, accessibility).
-The agent writes each component from its brief and the source screenshots; it keeps structure, ratios and
-interaction patterns and replaces every visual value with the project's tokens."""
+The agent writes each component from its brief and the source screenshots. The source's structure is the skeleton
+(reading order, content capacity, interaction pattern); the picked concept and the section's creative moves decide how
+far it is pushed (scale, overlap, rotation, colour fields, grid); every visual value comes from the project's tokens."""
 
 from __future__ import annotations
 
@@ -10,6 +11,8 @@ from collections import Counter
 from pathlib import Path
 
 from section_forge.library.db import Library
+from section_forge.research import concept as CO
+from section_forge.research import creative as CR
 
 from .tokens import planned_specs
 
@@ -81,7 +84,43 @@ def _slots(spec: dict) -> list[str]:
     return out or ["- none"]
 
 
-def section_brief(n: int, item: dict, spec: dict, capture_dir: Path, system: dict) -> str:
+MOTION_BY_LEVEL = {
+    "safe": "Entrances with `Reveal` only; hover and press states on every control.",
+    "bold": "Entrances with `Reveal` / `sv-rise`; at least one scroll moment on the page's set pieces (`sv-slide`, `sv-pop`, "
+            "`sv-draw`, `sv-swing`, `sv-parallax`); hover and press states that feel physical (lift, tilt, settle).",
+    "wild": "A scroll moment in most sections, staggered (`--i`); interactions with personality (toss, flip, unzoom); one "
+            "signature motion repeated through the page.",
+}
+
+
+def concept_section(item: dict, concept: dict | None, boldness: str) -> list[str]:
+    """What this section does for the concept: the moves the plan assigned, how to do each, and the guardrail."""
+    cr = item.get("creative") or {}
+    moves = cr.get("moves") or [m for m in item.get("variation_operators") or [] if m in CR.MOVES]
+    L = ["## Concept", ""]
+    if concept:
+        L += [f"**{concept['name']}.** {concept['big_idea']}", "",
+              f"- Type voice: {concept['type_voice']}", f"- Colour: {concept['colour_behaviour']}",
+              f"- Images: {concept['image_treatment']}", f"- Motion signature: {concept['motion_signature']}", ""]
+    else:
+        L += ["_No concept picked (plan/concept.json): run `sf research concept` before building._", ""]
+    label = cr.get("label", "steady")
+    L += [f"**This section** is {label} (expressiveness {cr.get('expressive', 0.5):.2f}) at boldness **{boldness}**."
+          + (" It is a set piece: make it the moment people remember." if label == "set-piece" and boldness != "safe" else ""), ""]
+    if moves:
+        L += ["**Moves (required):**", ""] + [f"- `{m}`: {CR.MOVES[m][0]} Guardrail: {CR.MOVES[m][1]}" for m in moves if m in CR.MOVES] + [""]
+    if boldness != "safe":
+        detail = cr.get("crafted_detail") or "pick one and note it in copy.ts comments: a hand-drawn underline, a stamp, a ticket edge, "             "a number set as a shape, a cursor-following label, a small surprise on hover."
+        L += [f"**One crafted detail:** {detail}", ""]
+    L += [f"**Motion ({boldness}):** {MOTION_BY_LEVEL.get(boldness, MOTION_BY_LEVEL['bold'])} Transform-only on scroll, nothing "
+          "hidden before it animates, off under reduced motion, never on the LCP image during load (§7).", "",
+          "**Structure is the skeleton.** Keep the source's reading order, content capacity and interaction pattern; the moves may "
+          "change scale, overlap, rotation, colour fields and the grid.", ""]
+    return L
+
+
+def section_brief(n: int, item: dict, spec: dict, capture_dir: Path, system: dict, concept: dict | None = None,
+                  boldness: str = CR.DEFAULT) -> str:
     shots = capture_dir / "screenshots"
     L = [f"# {n:02d} · {item['slot']}: {item.get('question', '')}", "",
          f"Source `{item['section_id']}` ({item['archetype']}) from **{item.get('source_template')}** · spec verified "
@@ -94,6 +133,7 @@ def section_brief(n: int, item: dict, spec: dict, capture_dir: Path, system: dic
         L += ["**Risks.** " + "; ".join(item["risks"] if isinstance(item["risks"], list) else [item["risks"]]), ""]
     if item.get("interaction"):
         L += [f"**Interaction.** {item['interaction'] if isinstance(item['interaction'], str) else json.dumps(item['interaction'], ensure_ascii=False)}", ""]
+    L += concept_section(item, concept, boldness)
     L += ["## Source screenshots (look, don't copy)", ""] + [f"- {bp}: `{shots / f'{bp}.png'}`" for bp in spec["layout"]] + [""]
     L += ["## Layout (measured)", ""] + _layout_rows(spec) + [""]
     L += ["## Type ladder (measured; rebuild with the project's scale, keep the steps between levels)", ""] + _type_rows(spec) + [""]
@@ -108,10 +148,11 @@ def section_brief(n: int, item: dict, spec: dict, capture_dir: Path, system: dic
           f"- Colours: only the palette roles (`bg-bg`, `bg-surface`, `text-text`, `text-text-muted`, `border-border`, `bg-accent-button`, "
           f"`text-accent-text`, `bg-inverse-bg`, `text-inverse-text`, `bg-accent-2` for fills). Never a source colour.",
           f"- Type: `font-display` {system['fonts']['display']['family']}, `font-body` {system['fonts']['body']['family']}; "
-          f"sizes `text-xs … text-3xl`, `text-heading`, `text-display` (ratio {system['type']['ratio']}).",
+          f"sizes `text-xs … text-3xl`, `text-heading`, `text-display` (ratio {system['type']['ratio']})"
+          + (", `text-poster` for oversize-type moves (one or two words or a number, never a sentence)." if system["type"].get("poster") else "."),
           f"- Space: 4 px scale, `py-[var(--section-y)]` between sections, `Container` for the {system['space']['container_px']} px width.",
           f"- Radius `rounded-card` ({system['radius']['card_px']} px) / `rounded-inner` / `rounded-button`; motion `--duration-fast`, "
-          f"`--duration-ui`, `Reveal` for entrances (reduced motion handled).",
+          f"`--duration-ui`; `Reveal` and the `sv-*` scroll utilities in globals.css (CSS view timelines, reduced motion handled).",
           "- Copy, images, logos and icons from the source never ship.", ""]
     return "\n".join(L)
 
@@ -119,6 +160,9 @@ def section_brief(n: int, item: dict, spec: dict, capture_dir: Path, system: dic
 def write_briefs(project_dir: Path) -> list[Path]:
     plan = json.loads((project_dir / "plan" / "section-plan.json").read_text(encoding="utf-8"))
     system = json.loads((project_dir / "plan" / "design-system.json").read_text(encoding="utf-8"))
+    concept = CO.picked(CO.load(project_dir / "plan"))
+    brief_f = project_dir / "brief.json"
+    boldness = (plan.get("creative") or {}).get("boldness") or (CR.level(json.loads(brief_f.read_text(encoding="utf-8"))) if brief_f.exists() else CR.DEFAULT)
     out_dir = project_dir / "build" / "briefs"
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
@@ -126,6 +170,6 @@ def write_briefs(project_dir: Path) -> list[Path]:
         for n, (item, spec) in enumerate(planned_specs(lib, plan), 1):
             cap = Path(lib.abs(lib.section(item["section_id"])["capture_path"]))
             p = out_dir / f"{n:02d}-{item['slot']}.md"
-            p.write_text(section_brief(n, item, spec, cap, system), encoding="utf-8")
+            p.write_text(section_brief(n, item, spec, cap, system, concept, boldness), encoding="utf-8")
             paths.append(p)
     return paths

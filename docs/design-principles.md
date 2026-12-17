@@ -93,12 +93,15 @@ The principles draw on long-tested practice: Gestalt perception, Swiss/Internati
 
 ## 7. Motion and interaction
 
-- Motion must **explain** (where something came from, what changed, what is related) or **give feedback**. Motion for its own sake is noise.
+- Motion must **explain** (where something came from, what changed, what is related), **give feedback**, or **carry the concept** (§15: a motion signature borrowed from the concept's world, such as signs that swing, tickets that flip, cards that are tossed). Motion that does none of these is noise.
+- How much motion is set by the brief's boldness (§15): *safe* = entrances and states; *bold* = scroll moments on the set pieces and physical states (lift, tilt, settle); *wild* = a scroll moment in most sections and one signature motion repeated through the page.
 - Durations: micro-feedback (hover, press) **100–150 ms**; UI transitions (menus, accordions, tabs) **200–300 ms**; entrances **300–600 ms**; large page-level choreography ≤ **800 ms** total.
 - Easing: entering = **ease-out** (decelerate, e.g. `cubic-bezier(0.16, 1, 0.3, 1)`); exiting = **ease-in**; moving on screen = ease-in-out. Avoid linear except for continuous loops (marquees, spinners).
 - Stagger related items by **40–80 ms**; never make a user wait for choreography to finish before they can act.
-- Animate only `transform` and `opacity` (and `clip-path`/`filter` sparingly) for 60 fps.
-- Scroll-linked effects: subtle (parallax ≤ 10–20% offset), never hijack scroll speed, never hide content until an animation runs (content must be visible without JS).
+- Animate only `transform` and `opacity` (and `clip-path`/`filter` sparingly) for 60 fps. **Never animate the opacity of text**: content must be readable at every frame, with JS off and under reduced motion.
+- Prefer **CSS scroll-driven animations** (`animation-timeline: view()` / `scroll()`) over JS: measured at ~0 ms of blocking time against ~120 ms for time-based load animations. They are transform-only, run without hydration, and degrade to static in browsers without them. The template's `sv-*` utilities and `Reveal` are built this way.
+- **Never animate the LCP image during load.** A scaled or rotated element is measured by its first-paint box, so a "settling" photo can become the LCP element; animate the secondary images, not the hero image.
+- Scroll-linked effects: transform-only, offsets ≤ 20 %, never hijack scroll speed, never hide content until an animation runs. A view() timeline reads the nearest scroll container: use `overflow: clip`, not `hidden`, on ancestors.
 - **`prefers-reduced-motion`:** replace movement with opacity or nothing; stop autoplay, parallax and marquees.
 - Every interactive element has distinct **hover, focus-visible, active, disabled** states. Hover is never the only way to reveal content or actions (touch has no hover).
 - **Doherty threshold:** respond to input within ~100 ms (optimistic UI, instant feedback).
@@ -159,9 +162,65 @@ Red flags that make a site look generated or generic. Any build with 3 or more o
 - Hero with a floating 3D blob and no product
 - More than 2 button styles fighting for attention
 - Motion on everything, all with the same fade-up
+- Drop shadows, bevels or outlines on display type (kitsch signage; see `docs/design-verdicts.md`)
+- One display face in capitals doing every job: fascia, every heading, prices, stats, footer
+- The same boxed badge or label device opening every section
+- A saturated yellow or mustard accent on a yellow-cream ground: the whole page turns yellow
+- Broken details visible in a screenshot: text overflowing its box, text colliding with text, clipped labels
+- "AI slop" tells: tilted polaroids, round stickers, cream paper with a serif, cosy collage as the main idea,
+  decoration that isn't about the content, every section built the same way
+- Dull colour: a muddy, low-energy palette at one weight everywhere, with no colour moment
+- Template-era sections (heading-left rows, card rows) re-skinned, with no modern composition anywhere
+- Motion that only fades or rises things into place: correct, smooth and inert
 
-Distinctiveness comes from: one bold, ownable idea per site (a typographic voice, a signature layout move, a colour, a motion signature), real product imagery, and specific copy, executed with restraint everywhere else.
+Note "Motion on everything, all with the same fade-up": the problem is sameness, not quantity. Varied motion that carries one concept (§15) is a strength.
+
+**Design verdicts.** `docs/design-verdicts.md` lists every build the user judged (good, fine or rejected), with
+screenshots and the rules each verdict became. Read it before choosing the concept, type, colour and layouts; a design
+that repeats one of its failures fails review whatever the scorecard says, and a "good" build is the level to reach
+with a different concept, never a template to copy.
+
+Distinctiveness comes from: one bold, ownable concept per site (§15), carried **consistently** through type, layout, colour, imagery and motion; real product imagery; and specific copy. Consistency is the discipline, not timidity: a concept applied in two places and abandoned everywhere else reads as a template with a gimmick.
 
 ## 14. Rams test (final review)
 
 Is it **useful, understandable, unobtrusive, honest, thorough down to the last detail, and as little design as possible**? If a detail serves none of these, remove it.
+
+## 15. Boldness and the concept
+
+A site people remember has **one idea borrowed from outside web design** and the nerve to carry it. The brief's `creative.boldness` sets how far each build pushes; **the floor never moves**: accessibility (§8), performance (§12), honest content (§9) and the QA gate are identical at every level.
+
+**The concept.** Before searching sections, draft three contrasting concepts, each from a different world (a shop sign, a seed packet, a gig poster, a museum label, a menu board, a ticket, packaging, a broadsheet, an instrument panel, a scrapbook…) with a type voice, layout devices, colour behaviour, image treatment, motion signature and set pieces (`sf research concept`). Pick the **boldest one that fits** the brand and its audience, say why, and let the user veto it at plan approval. Never repeat the territory of a recent build. Prefer a world with time or sequence in it (a film, a broadcast, a journey, a performance), or say how the scroll tells this concept's story: the build the user rated good got its motion from its concept.
+
+**Levels.**
+
+| | safe | bold (default) | wild |
+|---|---|---|---|
+| Set pieces per page (sections people remember; the hero is one) | none required | ≥ 1 per 3 sections, at least 3, hero included | ≥ 1 per 2 sections, at least 4 |
+| Runs of plain sections | — | at most 2 in a row | at most 1 |
+| Creative moves per section | — | 2 (1 for a set piece) | 3 (2 for a set piece) |
+| Display type | the scale | hero ≥ 6 vw, largest ≥ 5 × body | hero ≥ 9 vw, largest ≥ 7 × body |
+| Hand-made moves on the page (tilt, overlap) | — | ≥ 3 | ≥ 6 |
+| Colour fields | ≥ 1 band | ≥ 2 distinct section colours | ≥ 3 |
+| Motion | entrances, states | scroll moments on set pieces (≥ 4) | a scroll moment in most sections (≥ 8) |
+| Sameness | — | ≤ 2 equal card rows, ≤ 4 centred headings | ≤ 1 and ≤ 2 |
+| Pinned story scenes (a stage that holds while scroll changes it) | — | ≥ 1, the signature moment | ≥ 2 |
+| Accent as a field (a section ground or giant element) | — | ≥ 1 | ≥ 1 |
+| Tilted elements (a slop tell in numbers) | — | ≤ 3 | ≤ 6 |
+
+**Creative moves** (plan operators; how and the guardrail for each are in `research/creative.py`): oversize-type, break-grid, overlap, tilt, color-block, collage, sticker, marquee, deck, stagger-layout, scroll-moment. A move changes expression, never reading order or content.
+
+**Structure is the skeleton.** A source section gives reading order, content capacity and the interaction pattern. Within those, the concept may change scale, overlap, rotation, colour fields and the grid. Recombining sources from ≥ 3 sites and re-skinning with the brand still applies.
+
+**One crafted detail per section** at bold and wild: a hand-drawn underline, a stamp, a ticket edge, a number set as a shape, a small surprise on hover. Details are where a site stops looking generated.
+
+**The award bar** (the user's standard; `docs/design-verdicts.md`). "Fine" is a failure. A build is ready to show
+only when the review can answer: (1) what is the wow in the first viewport, (2) what is the signature moment someone
+would screenshot or send to a friend, (3) which real award-winning site it stands next to, and why. Bold means bold
+*and* refined: confident colour in big deliberate fields (never muddy, never garish), at least two sections in modern
+compositions (pinned scroll story, horizontal run, full-bleed type and image interplay, masked reveals, bento or
+editorial grids with real scale contrast, sticky stacks), and choreographed motion with at least one moment that
+responds to the visitor. Fade-and-rise is the default to beat, never the goal.
+
+**Review.** The design review measures these (hero display size, rotated and overlapping elements, colour fields, scroll moments, sameness, pinned scenes, accent fields) against the level and lists the gaps as warnings for the judgement, then shows the build's numbers next to every rated build's. Counts alone don't separate fine from good: the "fine" build outscored the "good" one on most of them. They are not gate checks: a calm brand can ask for `safe`, and a bold one can earn an exception with a reason.
+

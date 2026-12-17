@@ -53,6 +53,7 @@ def search_cmd(
     project: Annotated[Optional[str], typer.Option(help="Project id (excludes its own usage from penalties)")] = None,
     selected: Annotated[str, typer.Option(help="Comma-separated section ids already in the plan")] = "",
     k: Annotated[int, typer.Option("-k", "--k", help="How many")] = 10,
+    boldness: Annotated[str, typer.Option(help="safe | bold | wild: how much bold-looking sections are favoured")] = "bold",
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     """Scored candidates for a slot."""
@@ -61,7 +62,8 @@ def search_cmd(
     with _lib() as lib:
         r = search_sections(lib, slot, content_shape=json.loads(shape) if shape else None,
                             mood=[m for m in mood.split(",") if m], project_id=project,
-                            selected=[s for s in selected.split(",") if s], k=k, avoid=[a for a in avoid.split(",") if a])
+                            selected=[s for s in selected.split(",") if s], k=k, avoid=[a for a in avoid.split(",") if a],
+                            boldness=boldness)
     if as_json:
         return _print(r)
     typer.echo(f"{r['eligible']} eligible · excluded {r['excluded']}" + ("  ⚠ gap: crawl for more" if r["gap"] else ""))
@@ -105,6 +107,23 @@ def rate_cmd(section_id: str, score: Annotated[Optional[float], typer.Option()] 
     with _lib() as lib:
         s = rate_section(lib, section_id, score, notes, [t for t in tags.split(",") if t] or None, archetype)
     _print({k: s[k] for k in ("id", "archetype", "rubric_score", "rubric_notes", "tags")})
+
+
+@library_app.command("expressive")
+def expressive_cmd(force: Annotated[bool, typer.Option(help="Re-measure every section")] = False,
+                   archetype: Annotated[Optional[str], typer.Option(help="Only list this archetype")] = None,
+                   top: Annotated[int, typer.Option(help="How many of the boldest and plainest to list")] = 8) -> None:
+    """Measure how bold each section looks (library/expressive.py) and list the boldest and plainest."""
+    from section_forge.library import expressive as X
+
+    with _lib() as lib:
+        n = X.backfill(lib, force=force)
+        sc = X.scores(lib)
+        rows = {r["id"]: r for r in lib.db.execute("SELECT id, archetype, name FROM section").fetchall()}
+    items = sorted(((v, k) for k, v in sc.items() if not archetype or rows[k]["archetype"] == archetype), reverse=True)
+    fmt = lambda v, k: {"id": k, "archetype": rows[k]["archetype"], "name": rows[k]["name"], "expressive": v, "label": X.label(v)}
+    _print({"measured_now": n, "sections": len(sc), "set_pieces": sum(v >= X.SET_PIECE for v in sc.values()),
+            "boldest": [fmt(v, k) for v, k in items[:top]], "plainest": [fmt(v, k) for v, k in items[-top:]]})
 
 
 @library_app.command("serve")

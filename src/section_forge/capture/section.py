@@ -73,6 +73,28 @@ def capture_id(url: str, selector: str) -> str:
     return f"{slug}-{hashlib.sha1(f'{url}|{selector}'.encode()).hexdigest()[:8]}"
 
 
+_VISIBLE_MATCHES = """sel => { try { return [...document.querySelectorAll(sel)].filter(e => {
+    const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; }).length; } catch (e) { return -1; } }"""
+
+
+def resolve_selector(page: Page, selector: str) -> str:
+    """The selector for this viewport. Builders such as Framer render a separate layout variant per breakpoint, so a
+    path recorded at one width (`#main > div:nth-of-type(3) > main > section:nth-of-type(3)`) can miss or point at a
+    hidden variant at another. Then the most specific tail of the same path, under the same root, that matches exactly
+    one visible element stands for it (`#main main > section:nth-of-type(3)`); if none does, the original is kept."""
+    if page.evaluate(_VISIBLE_MATCHES, selector) == 1:
+        return selector
+    parts = [x.strip() for x in selector.split(">")]
+    root = parts[0] if parts[0].startswith("#") else ""
+    for i in range(1, len(parts)):
+        tail = " > ".join(parts[i:])
+        cand = f"{root} {tail}".strip()
+        if page.evaluate(_VISIBLE_MATCHES, cand) == 1:
+            return cand
+    return selector
+
+
 def _scroll_section_into_view(page: Page, selector: str, at: float = 0.1) -> None:
     page.evaluate(
         """([sel, at]) => { const r = document.querySelector(sel).getBoundingClientRect();
@@ -205,8 +227,11 @@ def capture_section(url: str, selector: str, out_dir: str | Path = "data/capture
             data["motion"] = {"trigger": trigger, "entrance": entrance, "scroll": scroll_fx, "animations": animations}
 
         # ---- layout + styles + screenshots per breakpoint ----
+        base_selector = selector
         for bp in o.breakpoints:
             page.set_viewport_size({"width": bp, "height": VIEWPORT_HEIGHT.get(bp, 900)})
+            _settle(page, 300)
+            selector = resolve_selector(page, base_selector)   # per-breakpoint layout variants
             _scroll_section_into_view(page, selector)
             _settle(page, 600)
             # Element screenshots scroll their target into view first; do that scroll now, so scroll-linked styles
@@ -235,7 +260,10 @@ def capture_section(url: str, selector: str, out_dir: str | Path = "data/capture
             snap["scroll"] = {"extract": scroll_y, "screenshots": page.evaluate("scrollY")}
             _unfreeze(page, clock_ok)
             snap["frozen"] = {"clock": clock_ok}
+            if selector != base_selector:
+                snap["selector"] = selector
             data["breakpoints"][str(bp)] = snap
+        selector = base_selector
 
         # ---- interaction states (first breakpoint) ----
         page.set_viewport_size({"width": first_bp, "height": VIEWPORT_HEIGHT.get(first_bp, 900)})
@@ -253,15 +281,17 @@ def capture_section(url: str, selector: str, out_dir: str | Path = "data/capture
             data["stress"] = {}
             for w in (320, 1920):
                 page.set_viewport_size({"width": w, "height": VIEWPORT_HEIGHT[w]})
-                _scroll_section_into_view(page, selector)
+                _settle(page, 300)
+                sel_w = resolve_selector(page, base_selector)
+                _scroll_section_into_view(page, sel_w)
                 _settle(page, 400)
                 ov = page.evaluate("""sel => { const d = document.documentElement, r = document.querySelector(sel);
                     return { document: d.scrollWidth > d.clientWidth + 1, section: r.scrollWidth > r.clientWidth + 1,
-                             section_width: r.getBoundingClientRect().width }; }""", selector)
+                             section_width: r.getBoundingClientRect().width }; }""", sel_w)
                 entry = {"overflow": ov["document"] or ov["section"], **ov}
                 if w == 320:
                     p = shots / "stress-320.png"
-                    page.locator(selector).first.screenshot(path=str(p), animations="disabled")
+                    page.locator(sel_w).first.screenshot(path=str(p), animations="disabled")
                     entry["screenshot"] = "screenshots/stress-320.png"
                 data["stress"][str(w)] = entry
 
@@ -315,6 +345,9 @@ def _capture_states(ctx, page: Page, selector: str) -> dict:
 def _capture_a11y(page: Page, selector: str) -> dict:
     from axe_playwright_python.sync_playwright import Axe
 
+    # Hover capture can make a builder re-mount components (Framer variants), dropping their ids; ids are positional,
+    # so re-assigning gives the same id to the same element and focus stops keep their element ids.
+    page.evaluate("sel => window.__sf.assignIds(sel)", selector)
     # Keyboard walk: Tab from a probe placed just before the section until focus leaves it.
     page.evaluate("sel => window.__sf.focusProbe(sel)", selector)
     order, focused_styles = [], {}

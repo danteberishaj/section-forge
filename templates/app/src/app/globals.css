@@ -21,3 +21,80 @@
 @utility settle { animation: sf-settle 420ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms + 120ms); }
 
 @keyframes sf-sheet { from { transform: translateX(16px); opacity: 0; } }
+
+/* ---------- Motion system (§7, §15) ----------
+   Every effect is CSS: no JS cost, runs without hydration. Rules measured on real builds (Dec 2026):
+   - Scroll-linked (view/scroll timelines) costs ~0 ms of blocking time; time-based load animations cost ~120 ms. Prefer scroll.
+   - Transform only. Never animate opacity of text: the QA gate's reduced-motion and no-JS checks fail dimmed text.
+   - Never animate the LCP image during load; a scaled or rotated element's first-paint box can become the LCP element.
+   - A view() timeline reads the nearest scroll container: use overflow: clip (not hidden) on ancestors.
+   - The `animation` shorthand resets animation-timeline: set the timeline after it.
+   - Everything below is inside prefers-reduced-motion: no-preference. */
+
+/* Load: at most a few non-LCP elements in the first viewport. `--i` staggers. */
+@keyframes sf-letter { from { transform: translateY(0.2em) rotate(-5deg); } }
+@keyframes sf-pin { from { transform: translateY(-28px) rotate(-5deg) scale(0.9); } }
+@keyframes sf-pop { from { transform: scale(0.3) rotate(-40deg); } 70% { transform: scale(1.08) rotate(4deg); } }
+@keyframes sf-rise { from { transform: translateY(18px); } }
+@keyframes sf-unzoom { from { transform: scale(1.14); } }
+@keyframes sf-slide-in { from { transform: translateX(20px); } }
+/* Deck: the front card is tossed behind (next) or pulled to the front (prev); set data-dir on the deck, data-pos on cards. */
+@keyframes sf-toss { 0% { z-index: 9; } 45% { translate: 78% -8%; rotate: 10deg; z-index: 9; } 55% { z-index: 0; } 100% { translate: 0 0; rotate: 0deg; z-index: 0; } }
+@keyframes sf-pull { 0% { z-index: 0; } 45% { translate: -78% -8%; rotate: -10deg; z-index: 0; } 55% { z-index: 9; } 100% { translate: 0 0; rotate: 0deg; z-index: 9; } }
+@keyframes sf-marquee { to { transform: translateX(-50%); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-letter { display: inline-block; animation: sf-letter 520ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 26ms); }
+  .pin-in { animation: sf-pin 520ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); }
+  .pop-in { animation: sf-pop 520ms var(--ease-out) both; animation-delay: 260ms; }
+  .rise-in { animation: sf-rise 520ms var(--ease-out) both; animation-delay: 220ms; }
+  .unzoom-in { animation: sf-unzoom 700ms var(--ease-out) both; }
+  .slide-in { animation: sf-slide-in 480ms var(--ease-out) 80ms both; }
+  [data-dir="next"] > [data-pos="2"] { animation: sf-toss 560ms var(--ease-in-out); }
+  [data-dir="prev"] > [data-pos="0"] { animation: sf-pull 560ms var(--ease-in-out); }
+  /* a marquee track holds its items twice (the copy aria-hidden); pause with [data-paused] from a real button */
+  .marquee-track { animation: sf-marquee var(--marquee-s, 40s) linear infinite; }
+  [data-paused] .marquee-track { animation-play-state: paused; }
+  /* <details> open and close smoothly */
+  .smooth-details { interpolate-size: allow-keywords; }
+  .smooth-details details::details-content { block-size: 0; overflow-y: clip;
+    transition: block-size var(--duration-ui) var(--ease-out), content-visibility var(--duration-ui) allow-discrete; }
+  .smooth-details details[open]::details-content { block-size: auto; }
+}
+
+/* Scroll: things settle as they come into view. --i staggers siblings; --rise / --slide tune the distance. */
+@keyframes sf-view-rise { from { transform: translateY(var(--rise, 44px)); } }
+@keyframes sf-view-slide { from { transform: translateX(var(--slide, 16%)); } }
+@keyframes sf-view-pop { from { transform: scale(0.25) rotate(-20deg); } 75% { transform: scale(1.1) rotate(3deg); } to { transform: none; } }
+@keyframes sf-view-fill { from { transform: scale(0.92); } }
+@keyframes sf-view-draw { from { transform: scaleX(0); } }
+@keyframes sf-view-swing { from { transform: rotate(14deg) translateY(-24px); } 70% { transform: rotate(-2deg); } to { transform: none; } }
+@keyframes sf-view-tilt { from { transform: rotate(calc(var(--tilt, 4deg) * -2)); } }
+@keyframes sf-parallax { from { transform: translateY(-6%) scale(1.14); } to { transform: translateY(6%) scale(1.14); } }
+@keyframes sf-spin { to { transform: rotate(80deg); } }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sv-rise, .sv-slide, .sv-pop, .sv-draw, .sv-swing, .sv-tilt, .sv-fill > [data-fill], .sv-fill [data-fill] {
+      animation-duration: auto; animation-fill-mode: both; animation-timing-function: var(--ease-out);
+      animation-timeline: view();
+      animation-range: entry calc(5% + var(--i, 0) * 7%) cover calc(32% + var(--i, 0) * 5%);
+    }
+    .sv-rise { animation-name: sf-view-rise; }
+    .sv-slide { animation-name: sf-view-slide; }
+    .sv-pop { animation-name: sf-view-pop; }
+    .sv-draw { animation-name: sf-view-draw; transform-origin: left center; }
+    .sv-swing { animation-name: sf-view-swing; transform-origin: 50% 0; animation-timing-function: linear; }
+    .sv-tilt { animation-name: sf-view-tilt; }
+    .sv-fill [data-fill] { animation-name: sf-view-fill; }
+    .sv-fill [data-fill]:nth-child(2) { --i: 1; } .sv-fill [data-fill]:nth-child(3) { --i: 2; } .sv-fill [data-fill]:nth-child(4) { --i: 3; }
+    .sv-fill [data-fill]:nth-child(5) { --i: 4; } .sv-fill [data-fill]:nth-child(n+6) { --i: 5; }
+    /* photos drift inside their frames (≤ 6 %); give the frame overflow: clip */
+    .sv-parallax img { animation: sf-parallax linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .spin-scroll { animation: sf-spin linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+  }
+}

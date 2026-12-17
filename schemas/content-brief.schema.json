@@ -411,6 +411,31 @@
         "draft",
         "agent-writes"
       ]
+    },
+    "creative": {
+      "type": "object",
+      "description": "How far the site should push (docs/design-principles.md §15). Never relaxes accessibility, performance or the QA gate.",
+      "properties": {
+        "boldness": {
+          "enum": [
+            "safe",
+            "bold",
+            "wild"
+          ],
+          "default": "bold",
+          "description": "safe: proven layouts, quiet motion · bold (default): set pieces, creative moves, expressive motion · wild: a set piece every other section, the concept everywhere"
+        },
+        "concept": {
+          "type": "string",
+          "description": "Optional territory id to force (see research/concept.py TERRITORIES)"
+        },
+        "avoid_territories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

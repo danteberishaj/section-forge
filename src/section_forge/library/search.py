@@ -6,6 +6,7 @@ import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from section_forge.library import expressive as X
 from section_forge.library import features as F
 from section_forge.library.db import Library
 
@@ -25,6 +26,16 @@ class Weights:
     use: float = 0.30
     source: float = 0.20
     mmr: float = 0.35
+    expressive: float = 0.0   # set from the brief's boldness (BOLDNESS below)
+
+
+# How much a bold-looking section is worth in search, per the brief's `creative.boldness` (docs/design-principles.md §15).
+BOLDNESS = {"safe": 0.0, "bold": 0.30, "wild": 0.50}
+DEFAULT_BOLDNESS = "bold"
+
+
+def weights_for(boldness: str | None) -> Weights:
+    return Weights(expressive=BOLDNESS.get(boldness or DEFAULT_BOLDNESS, BOLDNESS[DEFAULT_BOLDNESS]))
 
 
 def _days_since(iso: str) -> float:
@@ -72,9 +83,9 @@ def section_similarity(lib_vecs: dict, a: str, b: str) -> float:
 def search_sections(lib: Library, slot: str, *, content_shape: dict | None = None, mood: list[str] | None = None,
                     project_id: str | None = None, selected: list[str] | None = None, plan_size: int = 7,
                     category: str | None = None, k: int = 20, include_excluded: bool = False,
-                    weights: Weights | None = None, avoid: list[str] | None = None) -> dict:
+                    weights: Weights | None = None, avoid: list[str] | None = None, boldness: str | None = None) -> dict:
     """Scored candidates for one slot. `selected` = section ids already chosen for this plan (drives MMR and the source cap)."""
-    w = weights or Weights()
+    w = weights or weights_for(boldness)
     selected = selected or []
     archetypes = [a.strip() for a in slot.split("|")]
     q = f"SELECT s.*, src.lists AS src_lists, src.template AS src_template, src.category AS src_category FROM section s " \
@@ -103,6 +114,7 @@ def search_sections(lib: Library, slot: str, *, content_shape: dict | None = Non
 
     ids = [r["id"] for r in rows] + selected
     vecs = {kind: lib.vectors(kind, ids) for kind in ("visual", "structure", "content")}
+    expr = X.scores(lib, [r["id"] for r in rows])
     mood = [m.lower() for m in (mood or [])]
     avoid = [a.lower() for a in (avoid or [])]
 
@@ -132,11 +144,12 @@ def search_sections(lib: Library, slot: str, *, content_shape: dict | None = Non
         use_pen = min(1.0, uses.get(r["id"], 0.0))
         src_pen = (0.5 if r["source_site_id"] in src_recent else 0.0) + 0.5 * src_count.get(r["source_site_id"], 0) / total
         mmr = max((section_similarity(vecs, r["id"], s) for s in selected), default=0.0)
-        score = w.fit * fit + w.style * style + w.quality * quality - w.use * use_pen - w.source * src_pen - w.mmr * mmr
+        ex = expr.get(r["id"], 0.5)
+        score = w.fit * fit + w.style * style + w.quality * quality + w.expressive * ex - w.use * use_pen - w.source * src_pen - w.mmr * mmr
         results.append({
             "section_id": r["id"], "archetype": r["archetype"], "score": round(score, 4),
             "components": {"fit": round(fit, 3), "style": round(style, 3), "avoided": avoided, "quality": round(quality, 3), "quality_from": q_from,
-                           "usage_penalty": round(use_pen, 3), "source_penalty": round(src_pen, 3), "similarity_to_selected": round(mmr, 3)},
+                           "expressive": round(ex, 3), "usage_penalty": round(use_pen, 3), "source_penalty": round(src_pen, 3), "similarity_to_selected": round(mmr, 3)},
             "excluded": why, "source": {"id": r["source_site_id"], "template": r["src_template"], "lists": r["src_lists"]},
             "name": r["name"], "heading": r["heading"], "tags": sorted(tags), "depth": r["capture_depth"],
             "screenshot": lib.abs(r["screenshot"]), "page_url": r["page_url"], "selector": r["selector"],

@@ -14,7 +14,8 @@ from pathlib import Path
 
 from section_forge.library.db import Library
 
-# Open-licence families (OFL), self-hosted by next/font. Personality → (family, next/font import name, notes).
+# Open-licence families (OFL), self-hosted by next/font. Personality → (family, next/font import name, notes[, extra
+# next/font options]). One-weight families need their weight named; variable ones don't.
 FONTS = {
     "technical-grotesk": ("Geist", "Geist", "crisp grotesk with tabular figures"),
     "neo-grotesk": ("Inter Tight", "Inter_Tight", "neutral, tight display grotesk"),
@@ -25,6 +26,10 @@ FONTS = {
     "soft-serif": ("Fraunces", "Fraunces", "soft, warm display serif with character"),
     "contrast-serif": ("Playfair Display", "Playfair_Display", "high-contrast, expressive display serif (variable 400–900)"),
     "mono": ("Geist Mono", "Geist_Mono", "monospace for data"),
+    "sign-serif": ("Young Serif", "Young_Serif", "warm sign-writer's serif, one weight; letter-space it in capitals for one fascia moment, mixed case elsewhere", {"weight": "400"}),
+    "sturdy-grotesk": ("Archivo", "Archivo", "sturdy grotesk text face (variable 100–900)"),
+    "warm-grotesk": ("Bricolage Grotesque", "Bricolage_Grotesque", "warm, characterful grotesk with optical sizes; heavy (800) and tight (-0.04 em) for title cards, mixed case (variable 200–800)"),
+    "clean-sans": ("Instrument Sans", "Instrument_Sans", "clean, slightly narrow text sans with tabular figures (variable 400–700)"),
 }
 DEFAULT_PAIR = {"display": "technical-grotesk", "body": "humanist-sans"}
 
@@ -100,6 +105,14 @@ def synthesise(project_dir: Path, overrides: dict | None = None) -> dict:
     display_min = 40
     why["type"] = ("display max from the review: " if o.get("display_max_px") else "") + (f"ratio {ratio} ({density} marketing page, §2: 1.25–1.333), body {body}px; display clamps 40→{display_max}px "
                    f"(hero source's largest size {hero_px}px, kept within 56–88)")
+    # Poster type for the oversize-type move (§15): a word or number set as the image. Sized by the brief's boldness;
+    # safe sites don't get a separate size. Line-height tight because it is one or two words, never a paragraph.
+    from section_forge.research import creative as CR
+    brief_f = project_dir / "brief.json"
+    boldness = CR.level(json.loads(brief_f.read_text(encoding="utf-8"))) if brief_f.exists() else CR.DEFAULT
+    poster = {"safe": None, "bold": {"min_px": 64, "vw": 12, "max_px": 224}, "wild": {"min_px": 80, "vw": 16, "max_px": 288}}[boldness]
+    if poster:
+        why["type"] += f"; poster type {poster['min_px']}→{poster['max_px']}px at {poster['vw']}vw for oversize-type moves ({boldness})"
     pair = {**DEFAULT_PAIR, **{k: o[k] for k in ("display", "body") if o.get(k)}}
     fonts = {k: FONTS[v] for k, v in pair.items()}
     why["fonts"] = f"display {fonts['display'][0]} ({fonts['display'][2]}), body {fonts['body'][0]} ({fonts['body'][2]}): contrast in one dimension, open licences"
@@ -110,11 +123,12 @@ def synthesise(project_dir: Path, overrides: dict | None = None) -> dict:
     sizes["sm"] = max(sizes["sm"], 14.0)
     sy = SECTION_Y.get(density, SECTION_Y["medium"])
     system = {
-        "project": plan["project"], "density": density, "why": why,
-        "fonts": {k: {"family": f[0], "import": f[1], "generic": "serif" if "serif" in f[2] else "sans-serif"}
+        "project": plan["project"], "density": density, "boldness": boldness, "why": why,
+        "fonts": {k: {"family": f[0], "import": f[1], "generic": "serif" if "serif" in f[2] else "sans-serif",
+                      **({"options": f[3]} if len(f) > 3 else {})}
                   for k, f in fonts.items()},
         "type": {"ratio": ratio, "body_px": body, "sizes_px": {k: round(v, 2) for k, v in sizes.items()},
-                 "display": {"min_px": display_min, "max_px": display_max}},
+                 "display": {"min_px": display_min, "max_px": display_max}, "poster": poster},
         "space": {"base_px": 4, "container_px": container, "gutter_px": gutter, "section_y": sy},
         "radius": {"card_px": radius, "button": button_radius},
         "motion": {"fast_ms": fast, "ui_ms": 240, "enter_ms": 500, "ease_out": "cubic-bezier(0.16, 1, 0.3, 1)",
@@ -136,7 +150,8 @@ def token_profile(system: dict) -> dict:
     bg = _hex(c["bg"])
     return {"type_ratio": system["type"]["ratio"], "spacing_base": system["space"]["base_px"],
             "radius": system["radius"]["card_px"], "color_temp": round(warmth(bg) + warmth(_hex(c["accent"])), 3),
-            "contrast": round(_ratio(_hex(c["text"]), bg), 2), "motion": "subtle", "dark": _rel(bg) < 0.18}
+            "contrast": round(_ratio(_hex(c["text"]), bg), 2),
+            "motion": "subtle" if system.get("boldness", "safe") == "safe" else "expressive", "dark": _rel(bg) < 0.18}
 
 
 def _rel(h: str) -> float:
@@ -172,6 +187,8 @@ def tokens_css(system: dict) -> str:
         f"  --text-display: clamp({_rem(d['min_px'])}, {_rem(d['min_px'] * 0.6)} + 4vw, {_rem(d['max_px'])});",
         "  --text-display--line-height: 1.02;",
         "  --text-display--letter-spacing: -0.03em;",
+        *([f"  --text-poster: clamp({_rem(t['poster']['min_px'])}, {t['poster']['vw']}vw, {_rem(t['poster']['max_px'])});",
+           "  --text-poster--line-height: 0.88;", "  --text-poster--letter-spacing: -0.04em;"] if t.get("poster") else []),
         f"  --text-heading: clamp({_rem(sz['xl'])}, {_rem(sz['lg'])} + 2vw, {_rem(sz['3xl'] * 1.1)});",
         "  --text-heading--line-height: 1.1;",
         "  --text-heading--letter-spacing: -0.02em;",
@@ -214,7 +231,8 @@ def fonts_ts(system: dict) -> str:
     out = ["// Written by `sf build tokens`: open-licence families, self-hosted at build time by next/font.",
            f"import {{ {', '.join(imports)} }} from \"next/font/google\";", ""]
     for role in ("display", "body"):
-        out.append(f"const {role} = {f[role]['import']}({{ subsets: [\"latin\"], display: \"swap\", variable: \"--font-{role}-face\" }});")
+        extra = "".join(f", {k}: {json.dumps(v)}" for k, v in f[role].get("options", {}).items())
+        out.append(f"const {role} = {f[role]['import']}({{ subsets: [\"latin\"]{extra}, display: \"swap\", variable: \"--font-{role}-face\" }});")
     out += ["", "export const fontVariables = `${display.variable} ${body.variable}`;", ""]
     return "\n".join(out)
 

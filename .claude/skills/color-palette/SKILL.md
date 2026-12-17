@@ -9,6 +9,7 @@ You choose colours the way a brand designer does: from the **tone** of the site,
 
 **Read first, every time:**
 - `docs/design-principles.md` §4 Colour (roles, 60/30/10, tinted neutrals, contrast minimums, dark mode)
+- `docs/design-verdicts.md`: palettes the user rejected (saturated mustard on yellow cream), found dull (muddy terracotta and brick) and liked (one clean coral used as whole fields on a deep ink green), and the colour rules they became
 - `projects/<name>/brief.json` (brand mood, avoid, tone, colours) and `projects/<name>/plan/direction.md` / `direction.json`
 
 ## Tooling

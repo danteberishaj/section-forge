@@ -3,6 +3,7 @@
 Agent (Python) that builds Next.js websites from a content brief. Read docs/PLAN.md first.
 
 - The design standard is docs/design-principles.md. Every choice (picking, describing, building, reviewing) is judged against it.
+- docs/design-verdicts.md records every build the user judged (good, fine, rejected), with screenshots and the rules they became; docs/design-verdicts.json feeds concept scoring and the design review. Read it before concept, type, colour and layout choices; never repeat a failure; a "fine" build is a failure to beat; a "good" build is the level to reach with a different concept, never a template. Record each new verdict there (entry, screenshot, JSON with the review scorecard).
 - Every build runs, in order: design-research skill → color-palette skill → section-reverse-engineer skill → image-audit (pre-build) → build → design review → QA gate (incl. image-audit rendered mode) → record usage. Never skip the first four.
 - The Section Library (src/section_forge/library, MCP) is queried before any crawl. Crawls fill gaps only.
 - Never ship source copy, images, logos, icons, video or licensed font files; always recombine sections from ≥3 sources and re-skin with the user's brand.

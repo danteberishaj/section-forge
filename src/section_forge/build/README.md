@@ -23,8 +23,13 @@ sf build record  projects/<name>        # after a pass: record_usage (sections, 
 - **Type:** ratio from density (§2), body 18 px, display clamped to the hero source's largest size.
   Families are open (Geist, Source Sans 3, …) and served by `next/font`.
 - **Section padding:** half the §3 section gap per side.
+- **Poster type:** `text-poster` for the oversize-type move, sized by the brief's boldness (bold 64→224 px at 12 vw, wild 80→288 px at 16 vw; none at safe).
 
 Every decision is written with its reason to `plan/design-system.json` (`why`), alongside the `token_profile` that `record` stores.
+
+## Design review (`review.py`)
+
+Full-page screenshots at 1440 / 768 / 390 and the measurable half of the principles (body size, measure, families, one primary action, accent share), then a **creativity scorecard** at the brief's boldness (§15): hero display size in vw, largest type ÷ body, rotated and overlapping elements, colour fields, scroll moments, equal card rows, centred headings, pinned story scenes, accent fields and a cap on tilted elements. A ✗ there is a warning for the judgement, never a gate failure. **Against rated builds** puts the build's numbers next to every build the user judged (`docs/design-verdicts.json`); `review.scorecard()` gives the numbers to record when the user judges a new one.
 
 ## QA gate (`qa.py`)
 
@@ -38,6 +43,7 @@ never loosen them to pass.
 | `keyboard.menu` | mobile menu opens from the keyboard, traps focus, closes on Esc, returns focus |
 | `keyboard.widgets` | accordion and toggles operate from the keyboard |
 | `overflow.320-1920` | no horizontal scroll at 9 widths (320 px also covers 400% zoom) |
+| `finish.overflow`, `finish.collisions`, `finish.clipped` | at 1440 and 390: no text overflowing its box, colliding with other text (text under an opaque card or sticker is covered, not colliding) or clipped by an ancestor; marquee windows and `data-bleed` are exempt |
 | `reduced-motion` | no running animation and no dimmed text after scrolling, under `prefers-reduced-motion` |
 | `content-without-js` | no text hidden with JS off (§7: content never waits for an animation) |
 | `structure`, `anchors` | one h1, no heading skips, landmarks, `lang`, title, description; every `#anchor` exists |
@@ -71,3 +77,20 @@ Same brief and the same ten approved photos, a new direction (characterful, live
 
 - One spec (sorbet's footer) failed verify on a frame-edge artefact: its bottom edge moved 1 device px out of the frame. Fixed in `capture/diff.py` with tests (and a negative control); no threshold changed.
 - Hero scroll drift is a CSS scroll timeline, not script: Motion's `useScroll` cost measurable blocking time on a throttled phone.
+
+## Whiskerwood D (variant: rated "good")
+
+Same brief and photos; concept "Life on Mill Lane", a nature documentary (territory `nature-film`), with Bricolage
+Grotesque and Instrument Sans on ink green with one coral accent. Two pinned scroll scenes (the hero title sequence and
+the grooming room), a department reel on a coral field, lower-thirds stats, a radio-group price switch in CSS only and
+credits for the visit section. Motion is CSS scroll and view timelines, with no script on scroll. Gate: all checks;
+Lighthouse mobile 99 / 100 / 96 / 100 (LCP 2.2 s), desktop 100 / 100 / 96 / 100; CLS 0.
+
+- The overview's Framer source renders a different variant per breakpoint: `capture/section.py` now resolves the
+  section's selector to the visible variant at each width, and re-assigns element ids before the focus walk.
+- The keyboard walk counted each radio of a native group as a Tab stop; Tab enters a group once (arrows move inside),
+  so the gate now counts one stop per group. A counting fix with a test, not a looser threshold.
+- `image-audit rendered` measures at scroll 0, where view-timeline elements sit in their from-state: no image may be
+  scaled up at rest, so the hero pans instead of zooming and photo screens are capped at 1150 px wide.
+- The user rated it "good": what made it work and the rules it became are in `docs/design-verdicts.md`.
+

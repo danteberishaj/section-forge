@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2   # 2: section_vector also holds 'expressive' (library/expressive.py)
 
 
 def data_dir() -> Path:
@@ -38,8 +38,27 @@ class Library:
         self.db.execute("PRAGMA foreign_keys = ON")
         if self.db.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
             self.db.executescript(resources.files("section_forge.library").joinpath("schema.sql").read_text(encoding="utf-8"))
+            self._migrate()
             self.db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             self.db.commit()
+
+    def _migrate(self) -> None:
+        """v1 → v2: SQLite can't alter a CHECK constraint, so rebuild section_vector with the new kinds, keeping every row."""
+        sql = self.db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='section_vector'").fetchone()[0]
+        if "'expressive'" in sql:
+            return
+        self.db.executescript("""
+            BEGIN;
+            ALTER TABLE section_vector RENAME TO section_vector_v1;
+            CREATE TABLE section_vector (
+              section_id  TEXT NOT NULL REFERENCES section(id) ON DELETE CASCADE,
+              kind        TEXT NOT NULL CHECK (kind IN ('visual','structure','content','expressive')),
+              vec         BLOB NOT NULL,
+              PRIMARY KEY (section_id, kind)
+            );
+            INSERT INTO section_vector SELECT section_id, kind, vec FROM section_vector_v1;
+            DROP TABLE section_vector_v1;
+            COMMIT;""")
 
     def __enter__(self) -> "Library":
         return self

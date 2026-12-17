@@ -29,6 +29,18 @@ def section_plan_md(plan: dict, brief: dict, plan_dir: Path, research: dict | No
               + (f"; density: {d['density']}" if d.get("density") else ""), ""]
     if direction_md:
         lines += ["See [direction.md](direction.md).", ""]
+    cr = plan.get("creative") or {}
+    if cr:
+        lines += ["## Concept and boldness", "",
+                  f"- **Boldness:** {cr.get('boldness', 'bold')} · **concept:** {cr.get('concept_name') or 'none yet (run `sf research concept`)'}"
+                  + (" · see [concept.md](concept.md)" if cr.get("concept") else ""),
+                  f"- **Set pieces:** {cr.get('set_pieces', 0)} (needs {cr.get('required_set_pieces', 0)})"]
+        for sw in cr.get("swaps") or []:
+            lines.append(f"- Swapped {sw['slot']} for boldness ({sw['rule']}): `{sw['from']}` → `{sw['to']}`, "
+                         f"expressive {sw['expressive'][0]:.2f} → {sw['expressive'][1]:.2f}, score −{sw['score_cost']:.2f}")
+        for u in cr.get("unmet") or []:
+            lines.append(f"- ⚠ {u}")
+        lines.append("")
     for page in plan["pages"]:
         secs = page["sections"]
         lines += [f"## Page `{page['route']}`", "", "**Arc:** " + " → ".join(s["slot"] for s in secs), "",
@@ -43,6 +55,9 @@ def section_plan_md(plan: dict, brief: dict, plan_dir: Path, research: dict | No
                       f"- **Fit:** {s['fit_notes']}"]
             if s.get("content_mapping"):
                 lines.append("- **Content:** " + " · ".join(f"{k}: {v}" for k, v in s["content_mapping"].items()))
+            if s.get("creative"):
+                c = s["creative"]
+                lines.append(f"- **Expressive:** {c['expressive']:.2f} ({c['label']})" + (f" · moves: {', '.join(c['moves'])}" if c.get("moves") else ""))
             if s.get("variation_operators"):
                 lines.append("- **Operators:** " + ", ".join(s["variation_operators"]))
             media = [m for m in s.get("media") or [] if m.get("count")]

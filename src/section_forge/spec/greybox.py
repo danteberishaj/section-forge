@@ -87,7 +87,22 @@ def _transform(n: dict) -> str:
     Chrome snaps borders to device pixels, not where anything is)."""
     if not (n.get("pseudo") or n.get("pre") or n.get("layer")):
         return ""
-    st = n.get("styles", {})
+    st = dict(n.get("styles", {}))
+    # A transformed leaf inside a scaled ancestor: `pre` is measured on screen (already scaled), but the element's own
+    # translate and transform-origin are in its local, unscaled px. Replayed outside that ancestor, they are scaled by
+    # the same factor (the linear part is unchanged by a uniform ancestor scale), or the element lands off by the
+    # difference (a counter-scaled label inside a scaled product shot moved 3 px).
+    pre, w = n.get("pre"), _px(st.get("width", 0))
+    if pre and w > 0 and abs(pre["w"] / w - 1) > 0.01:
+        k = pre["w"] / w
+        t = st.get("transform", "")
+        if t.startswith("matrix(") and t.endswith(")"):
+            v = [float(x) for x in t[7:-1].split(",")]
+            if len(v) == 6:
+                st["transform"] = f"matrix({v[0]}, {v[1]}, {v[2]}, {v[3]}, {round(v[4] * k, 4)}, {round(v[5] * k, 4)})"
+        o = st.get("transformOrigin", "").split()
+        if o and all(x.endswith("px") for x in o):
+            st["transformOrigin"] = " ".join(f"{round(_px(x) * k, 4)}px" for x in o)
     return "".join(f";{_kebab(k)}:{st[k]}" for k in ("transform", "transformOrigin") if st.get(k))
 
 

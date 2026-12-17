@@ -102,7 +102,7 @@ def test_ingest_is_idempotent_and_prunes_resegmented_pages(lib, tmp_path):
     d = make_page(tmp_path, "alpha-v2", [("hero", outline(h1=1), {}), ("features", outline(h3=3), {})])
     ingest.ingest_segments(lib, d, "https://alpha.framer.website/")
     assert lib.db.execute("SELECT COUNT(*) FROM section").fetchone()[0] == 2
-    assert lib.db.execute("SELECT COUNT(*) FROM section_vector").fetchone()[0] == 6
+    assert lib.db.execute("SELECT COUNT(*) FROM section_vector").fetchone()[0] == 8   # visual, structure, content, expressive × 2
 
 
 def test_rating_and_manual_archetype_survive_reingest(lib, tmp_path):

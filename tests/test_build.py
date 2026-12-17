@@ -95,7 +95,14 @@ def test_template_has_the_stack():
     for dep in ("next", "react", "motion", "tailwindcss", "typescript", "lighthouse"):
         assert dep in pkg["dependencies"] or dep in pkg["devDependencies"]
     assert 'output: "export"' in (TEMPLATE / "next.config.ts").read_text(encoding="utf-8")
-    assert 'reducedMotion="user"' in (TEMPLATE / "src/app/layout.tsx").read_text(encoding="utf-8")
+    # Motion is CSS-first: the template's helpers ship no JS animation, and every effect sits behind reduced motion.
+    for f in ("src/app/layout.tsx", "src/components/ui/Reveal.tsx", "src/components/ui/FillIn.tsx"):
+        assert "motion/react" not in (TEMPLATE / f).read_text(encoding="utf-8"), f
+    css = (TEMPLATE / "src/app/globals.css").read_text(encoding="utf-8")
+    for util in (".sv-rise", ".sv-pop", ".sv-parallax", "animation-timeline: view()", "prefers-reduced-motion: reduce"):
+        assert util in css, util
+    motion_css = css[css.index("Motion system"):]
+    assert "opacity" not in motion_css.split("*/", 1)[1]   # never animate text opacity (QA gate: no dimmed text)
 
 
 def test_serve_gzips_text_and_caches_hashed_assets(tmp_path):
@@ -215,6 +222,27 @@ def test_srcset_resolution_and_roving_tabindex(tmp_path, browser):
     assert n == 1
 
 
+@pytest.mark.browser
+def test_a_radio_group_is_one_tab_stop_and_tab_reaches_every_counted_stop(browser):
+    """Tab enters a native radio group once (arrow keys move inside it), so the gate counts one stop per group;
+    the stops it counts are exactly the ones Tab reaches."""
+    from section_forge.build import qa
+    page = browser.new_page()
+    page.set_content("""<a href="#a">a</a><fieldset><input type=radio name=s id=x><input type=radio name=s checked id=y>
+      <input type=radio name=s id=z></fieldset><input type=radio name=t><input type=radio name=t><button>b</button>""")
+    n = page.evaluate(qa.JS_FOCUSABLES)
+    reached = []
+    for _ in range(n + 2):
+        page.keyboard.press("Tab")
+        i = page.evaluate("document.activeElement.dataset.qaI")
+        if i is None or i in reached:
+            break
+        reached.append(i)
+    page.close()
+    assert n == 4  # link, the checked radio of s, the first radio of t, button
+    assert len(reached) == n
+
+
 def test_contrast_serif_is_a_serif_display_with_a_serif_fallback(tmp_path):
     from section_forge.build.tokens import FONTS, _fallback
     family, imp, notes = FONTS["contrast-serif"]
@@ -223,3 +251,60 @@ def test_contrast_serif_is_a_serif_display_with_a_serif_fallback(tmp_path):
     ts = fonts_ts(system)
     assert "Playfair_Display(" in ts and "Manrope(" in ts
     assert _fallback(system["fonts"]["display"]) == "ui-serif, Georgia, serif"
+
+
+def test_fonts_ts_names_the_weight_of_one_weight_families():
+    from section_forge.build.tokens import FONTS, fonts_ts
+
+    fam = lambda p: {"family": FONTS[p][0], "import": FONTS[p][1], "generic": "serif",
+                     **({"options": FONTS[p][3]} if len(FONTS[p]) > 3 else {})}
+    ts = fonts_ts({"fonts": {"display": fam("sign-serif"), "body": fam("sturdy-grotesk")}})
+    assert 'Young_Serif({ subsets: ["latin"], weight: "400", display: "swap"' in ts
+    assert 'Archivo({ subsets: ["latin"], display: "swap"' in ts      # variable: no weight
+    assert "import { Archivo, Young_Serif }" in ts
+
+
+def test_finish_rows_have_no_allowance_for_broken_details():
+    from section_forge.build.review import finish_rows
+    clean = {"overflow": [], "collisions": [], "clipped": [], "shadowed_display": [], "caps_headings": ["h1"], "headings": 6}
+    assert all(ok for _, _, ok in finish_rows({1440: clean, 390: clean}))
+    broken = {**clean, "overflow": ['dd "1,400+" out of div']}
+    rows = {label: ok for label, _, ok in finish_rows({1440: clean, 390: broken})}
+    assert rows["Text overflowing its box"] is False
+    assert not all(ok for _, _, ok in finish_rows({1440: {**clean, "caps_headings": ["a", "b", "c"]}}))
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("page, expect", [
+    ("broken", {"overflow": 1, "collisions": 1, "clipped": 1, "shadowed_display": 3, "caps_headings": 3}),
+    # collage sticker over a giant word, a stacked deck, a marquee window, tight stacked display lines, closed FAQ
+    # answers, a sticky header and a small caps label: none of them is a defect
+    ("clean", {"overflow": 0, "collisions": 0, "clipped": 0, "shadowed_display": 0, "caps_headings": 0}),
+])
+def test_finish_finds_broken_details_and_spares_designed_overlaps(fixture_server, page, expect):
+    from playwright.sync_api import sync_playwright
+    from section_forge.build.review import JS_FINISH
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_context(viewport={"width": 1000, "height": 700}).new_page()
+        pg.goto(f"{fixture_server}/finish/{page}.html")
+        pg.evaluate("scrollTo(0, 400)")   # measured from the top whatever the scroll position
+        found = pg.evaluate(JS_FINISH)
+        b.close()
+    assert {k: len(found[k]) for k in expect} == expect, found
+
+
+@pytest.mark.browser
+def test_review_counts_pinned_scenes_but_not_sticky_headings(browser):
+    """A pinned story scene is a tall section holding a sticky stage most of a viewport high (docs/design-verdicts.md)."""
+    from section_forge.build import review
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.set_content("""<body style="margin:0;font-size:18px"><main>
+      <section id="hero" style="height:2400px"><div style="position:sticky;top:0;height:100vh"><h1 style="font-size:160px">Title</h1></div></section>
+      <section id="faq" style="height:2000px"><h2 style="position:sticky;top:0">Asked at the counter</h2></section>
+      <section id="short" style="height:600px;background:#fb8c68"><div style="position:sticky;top:0;height:100vh"></div></section>
+      </main></body>""")
+    c = page.evaluate(review.JS_CREATIVE)
+    page.close()
+    assert c["pinned_scenes"] == 1
+    assert review.accent_fields(c["band_colours"], "#fb8c68") == 1

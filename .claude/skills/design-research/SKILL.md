@@ -7,8 +7,11 @@ description: Picks website sections for a new build. Reads the brief like a crea
 
 You are acting as a **creative director**, not a template picker. You choose sections because they serve *this* content, *this* audience and *this* brand, and because together they make one coherent, distinctive page.
 
+**Be bold by default.** The brief's `creative.boldness` is `bold` unless it says `safe` or `wild` (design-principles §15). You pick a concept from outside web design, you choose set pieces people will remember, and you push every section with creative moves. You never trade away accessibility, performance or the QA gate to do it.
+
 **Read first, every time:**
 - `docs/design-principles.md`: the standard you judge against
+- `docs/design-verdicts.md`: every build the user judged, and why. Never repeat a failure there; a "fine" build is a failure to beat; a "good" build (Whiskerwood D) shows the level to reach: a concept whose motion tells a story, pinned scenes as signature moments, colour in fields. Reach it with a different concept; never copy it
 - `references/section-rubric.md`: how to score a candidate section
 - `references/page-narratives.md`: page arcs per site category
 
@@ -20,6 +23,8 @@ You are acting as a **creative director**, not a template picker. You choose sec
 The mechanical parts are one command; your judgement goes in between its runs.
 
 ```
+uv run sf research concept projects/<name>/brief.json        # step 2: three contrasting concepts → plan/concept.json + concept.md
+uv run sf research concept projects/<name>/brief.json --pick <id>   # the user swapped the concept
 uv run sf research slots projects/<name>/brief.json          # step 3: slots + content shapes + mood tags
 uv run sf research run   projects/<name>/brief.json          # steps 4 + 7 draft: library, gap crawls, plan
 uv run sf research run   projects/<name>/brief.json --pick hero=<id> --pick pricing=<id>   # after scoring
@@ -28,13 +33,14 @@ uv run sf research validate projects/<name>/plan/section-plan.json
 
 `run` writes into `projects/<name>/plan/`:
 - `candidates.json` and `candidates/<nn>-<slot>.jpg`, a numbered contact sheet per slot. **Look at these before choosing.**
-- `section-plan.json`, a draft with picks, fit-note drafts, capacity checks, operators and the novelty result.
+- `section-plan.json`, a draft with picks, fit-note drafts, capacity checks, operators, each section's expressiveness and creative moves, the page's set-piece check (`creative`) and the novelty result.
 - `section-plan.md`, the approval document with thumbnails.
 - `image-report.md`, the media each picked section needs vs the user's assets.
 
-It re-reads `plan/direction.json` (`{"mood_tags": [], "avoid_tags": [], "density": "airy|balanced|dense"}`) and `direction.md` on every run, prefers sections you rated ≥ 65, and never swaps away a `--pick`. Re-run it as often as you like: crawls only happen while slots still have gaps.
+It re-reads `plan/direction.json` (`{"mood_tags": [], "avoid_tags": [], "density": "airy|balanced|dense"}`), `direction.md` and `concept.json` on every run, prefers sections you rated ≥ 65, and never swaps away a `--pick`. Search favours bold-looking sections by the boldness level, and the composer swaps picks (within a small score margin) until the page has its set pieces and no long run of plain sections; what it can't fix is listed under `creative.unmet` for you to solve with moves or `--pick`. Re-run it as often as you like: crawls only happen while slots still have gaps.
 
 ## Outputs
+- `projects/<name>/plan/concept.json` + `concept.md`: the three concepts and the pick (step 2, validates against `schemas/concept.schema.json`)
 - `projects/<name>/plan/direction.md` + `direction.json`: the design direction (step 2)
 - `projects/<name>/plan/section-plan.json` (validates against `schemas/section-plan.schema.json`)
 - `projects/<name>/plan/section-plan.md`: human summary with a thumbnail, score and fit note per section
@@ -55,20 +61,23 @@ Extract and write down (in `direction.md`):
 
 If something essential is missing (no product imagery at all, no proof, unclear CTA), ask the user before continuing.
 
-## Step 2: Set a design direction
+## Step 2: Pick a concept, then set the direction
 
-Write a short direction in `direction.md` before searching anything, so taste drives retrieval and not the other way round:
+**Concept first.** Run `sf research concept`. It drafts three concepts from different territories outside web design (shop signs, seed packets, gig posters, museum labels, menu boards, tickets, packaging, broadsheets, instrument panels, scrapbooks, lookbooks, Swiss posters), chosen to fit the brief's words and to differ from each other and from the last five builds. The drafts are generic: **rewrite each one for this brief** in `concept.json` with a big idea a client would repeat, a type voice, layout devices, colour behaviour, image treatment, a motion signature and 2–4 set pieces in this brand's own content. Invent a territory when none of the listed ones fits.
+Then **pick the boldest concept that still fits** the brand and audience. Set `picked_by: "agent"`, write the `rationale` (why this one, why the other two lost, what would make you switch) and re-render `concept.md` (`section_forge.research.concept.write`). The user can veto it at plan approval (`--pick <id>`).
+
+Then write a short direction in `direction.md` before searching anything, so taste drives retrieval and not the other way round:
 - **Mood:** 3 adjectives (e.g. *calm, precise, premium*) and 3 it must not be (e.g. *playful, loud, corporate*).
-- **Signature idea:** the one ownable move this site will be remembered for (a typographic voice, a layout device, a colour, a motion signature, an image treatment). Exactly one.
+- **Signature:** how the concept shows up. Name the 2–3 set pieces and the slots they go in (the hero is always one at bold and wild).
 - **Density:** airy / balanced / dense.
-- **Imagery mode:** product UI, photography, illustration, 3D, typographic-only, or a stated mix.
-- **Motion intensity:** none / subtle / medium / expressive.
-- **Type direction:** e.g. "sharp grotesk display + humanist text" (families are chosen in the build).
+- **Imagery mode:** product UI, photography, illustration, 3D, typographic-only, or a stated mix (the concept's image treatment).
+- **Motion intensity:** follows the boldness (§7, §15): safe = subtle, bold = expressive on set pieces, wild = expressive throughout. Name the motion signature.
+- **Type direction:** the concept's type voice (families are chosen in the build).
 - **Anti-references:** what competitors in this category look like, so you can avoid it.
 
 Then write `direction.json` with the library tags this direction implies, e.g. calm/precise/warm on cream →
 `{"mood_tags": ["light", "airy", "muted", "warm"], "avoid_tags": ["vivid", "dense"], "density": "airy"}`.
-Without it, `sf research` maps the brand's mood words (see `MOOD_WORDS` in `src/section_forge/research/brief.py`).
+Without it, `sf research` maps the brand's mood words (see `MOOD_WORDS` in `src/section_forge/research/brief.py`) plus the concept's tags.
 
 ## Step 3: Derive slots
 
@@ -113,7 +122,7 @@ Run the **`image-audit` skill** in *fit mode* with the user's assets and the med
 The draft plan already applies the hard rules: ≥ 3 sources, ≤ 40 % per source, different sources for neighbouring sections where scores allow, rubric-rejected sections last, and novelty swaps (max 5 rounds). Your job is the judgement. Override picks with `--pick slot=id` and re-run. Choose one candidate per slot so the **page works as a whole**:
 - **Narrative:** the sections follow the arc in `page-narratives.md`; each answers the question the previous one raised.
 - **Rhythm:** alternate density and layout (e.g. split → full-bleed → grid → quote → bento); no two adjacent sections share archetype or alignment; at most 1 full-bleed moment per 3 sections.
-- **Single signature:** the signature idea from step 2 appears in 2–3 places, not everywhere.
+- **Set pieces and the concept:** the page has the set pieces its boldness asks for (§15; the plan's `creative` block counts them), and the concept shows up in every section through its moves, not only in the set pieces. No more plain sections in a row than the level allows.
 - **Diversity rules:** ≥ 3 distinct source sites per page; no source site > 40% of the plan; don't take a template's section sequence.
 - **Coherence check:** could these sections share one type system, one spacing scale and one colour system after re-skinning? If one fights the rest (e.g. one brutalist section among soft rounded ones), swap it.
 - **Cache your scoring:** after scoring a candidate with the rubric, call `rate_section(section_id, score, notes, tags, archetype?)` so the next build reuses it (and fixes a wrong archetype guess).
@@ -124,13 +133,13 @@ The draft plan already applies the hard rules: ≥ 3 sources, ≤ 40 % per sourc
 The draft fit notes are measured facts: capacity vs the brief, media the user lacks, density, avoided traits, copy-length risk. They are a starting point. Rewrite each one in `section-plan.json` so that a builder could follow it without asking you anything, then set `"status": "reviewed"` and validate:
 - **Content mapping:** slot → exact brief content (headline, items, media file).
 - **Capacity check:** source capacity vs. real content (e.g. "source fits 6 features, brief has 4 → re-grid to 2×2").
-- **Changes:** structural edits and variation operators (`mirror`, `re-grid`, `media-swap`, `density`, `motion-swap`, `surface`).
+- **Changes:** structural edits and variation operators (`mirror`, `re-grid`, `media-swap`, `density`, `motion-swap`, `surface`) plus the creative moves the draft assigned (`oversize-type`, `break-grid`, `overlap`, `tilt`, `color-block`, `collage`, `sticker`, `marquee`, `deck`, `stagger-layout`, `scroll-moment`). Say concretely what each move does here ("the word GROOMING at 14 vw behind the price list"), and name one crafted detail in `creative.crafted_detail`.
 - **Principles applied:** which design-principles rules drive the changes (e.g. "§1 one primary action: demote the source's 2nd filled button").
 - **Risks:** what could go wrong (long German translations overflow, dark image under light text…).
 
 ## Step 9: Present for approval
 
-`section-plan.md` shows, per page: the narrative arc, then per section a thumbnail, source, score, fit note and image status. End with the direction summary and the novelty result. Wait for the user's approval (or edits) before handing over to `section-reverse-engineer`.
+`section-plan.md` shows the concept and boldness (set pieces, swaps, anything unmet), then per page the narrative arc, then per section a thumbnail, source, score, expressiveness and moves, fit note and image status. End with the direction summary and the novelty result. Show the picked concept with one line on each alternative so the user can veto it. Wait for the user's approval (or edits) before handing over to `section-reverse-engineer`; set `concept.json` `status: approved` with the plan.
 
 ---
 

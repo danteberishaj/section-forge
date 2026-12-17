@@ -23,7 +23,7 @@ Search is brute-force numpy over the vectors. That is fast enough for tens of th
 |---|---|
 | `source_site` | preview URL, template slug, name, creator, category, price, `lists` (`{"best": 3, "trending": 12}`: list → rank) |
 | `section` | source, page URL + selector, position, archetype (+ how it was guessed; `manual` wins), outline, tags (`auto` + `agent`), depth `shallow → captured → verified`, screenshot, capture/spec paths, rubric score + notes, content hash |
-| `section_vector` | `visual`, `structure`, `content` per section |
+| `section_vector` | `visual`, `structure`, `content`, `expressive` per section (schema v2) |
 | `project` | id, name, category, brief hash |
 | `usage` | project, section, page, slot, variation operators |
 | `site_fingerprint` | archetype sequence per page, section and source ids, operators, token profile, layout vector |
@@ -63,6 +63,7 @@ score(c) = 0.35 · content_fit(s.content_shape, c.content)    # 0.5 when no shap
          − 0.30 · usage_penalty(c)                            # Σ 0.5^(age_days / 30) over past uses, capped at 1
          − 0.20 · source_penalty(c.source)                    # 0.5 if the source was used in the last 5 projects + share in this plan
          − 0.35 · max sim(c, already_selected)                # MMR (0.6 visual + 0.4 structure): keeps the page varied
+         + w_b · expressive(c)                                # boldness: safe 0, bold 0.30, wild 0.50 (library/expressive.py)
 ```
 
 The quality prior is 0.55, plus up to 0.15 for the Best list and up to 0.08 for Trending (decaying with rank), plus 0.05 if verified. Every result carries its `components`, so the agent can explain a pick.

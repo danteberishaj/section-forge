@@ -38,6 +38,48 @@ def slots_cmd(brief: Annotated[Path, typer.Argument(help="brief.json")]) -> None
         typer.echo(f"  left out: {x['page']} {x['slot']} ({x['reason']})")
 
 
+@research_app.command("concept")
+def concept_cmd(
+    brief: Annotated[Path, typer.Argument(help="brief.json")],
+    out: Annotated[Optional[Path], typer.Option(help="Plan folder (default projects/<project>/plan)")] = None,
+    pick: Annotated[Optional[str], typer.Option(help="Pick this concept id in an existing concept.json (sets picked_by user)")] = None,
+    force: Annotated[bool, typer.Option(help="Redraft even if concept.json exists")] = False,
+) -> None:
+    """Draft three contrasting creative concepts (plan/concept.json + concept.md), or change the pick."""
+    from section_forge.research import brief as B
+    from section_forge.research import concept as CO
+    from section_forge.research.pipeline import plan_dir_for
+
+    b = B.load_brief(brief)
+    plan_dir = plan_dir_for(b, brief, out)
+    doc = CO.load(plan_dir)
+    if pick:
+        if not doc:
+            raise typer.BadParameter("no concept.json yet: run without --pick first")
+        if pick not in {c["id"] for c in doc["concepts"]}:
+            raise typer.BadParameter(f"{pick} is not one of {', '.join(c['id'] for c in doc['concepts'])}")
+        doc.update(picked=pick, picked_by="user")
+    elif doc and not force:
+        typer.echo(f"{plan_dir / 'concept.json'} exists (picked {doc['picked']} by {doc['picked_by']}); --force to redraft")
+        raise typer.Exit(0)
+    else:
+        doc = CO.draft(b, projects_root=Path("projects"))
+        forced = (b.get("creative") or {}).get("concept")
+        if forced and forced in CO.TERRITORIES and forced not in {c["id"] for c in doc["concepts"]}:
+            doc["concepts"][-1] = CO._concept(forced, CO.fit_score(forced, CO._brief_words(b), CO._avoid_words(b), doc["boldness"],
+                                                                  doc["recent_territories"]), b, doc["boldness"])
+        if forced in {c["id"] for c in doc["concepts"]}:
+            doc.update(picked=forced, picked_by="user")
+    errors = CO.write(plan_dir, doc)
+    if errors:
+        typer.echo("\n".join(errors), err=True)
+        raise typer.Exit(1)
+    typer.echo(f"boldness {doc['boldness']} · recent: {', '.join(doc['recent_territories']) or '-'}")
+    for c in doc["concepts"]:
+        typer.echo(f"  {'→' if c['id'] == doc['picked'] else ' '} {c['id']:<14} fit {c['fit']:+.2f}  {c['name']}: {', '.join(c['moves'])}")
+    typer.echo(f"wrote {plan_dir / 'concept.md'}: rewrite the concepts for this brief, pick the boldest that fits, set picked_by agent")
+
+
 @research_app.command("run")
 def run_cmd(
     brief: Annotated[Path, typer.Argument(help="brief.json")],

@@ -80,10 +80,16 @@ def parents(tree: dict) -> dict[str, dict]:
 
 
 def rgb_hex(s: str | None) -> str | None:
+    """rgb()/rgba() (0–255) or CSS Color 4 `color(srgb r g b / a)` (0–1 channels) → #rrggbb[aa]."""
     m = re.match(r"rgba?\(([^)]+)\)", s or "")
-    if not m:
-        return None
-    p = [float(v) for v in re.split(r"[ ,/]+", m[1].strip()) if v]
+    if m:
+        p = [float(v) for v in re.split(r"[ ,/]+", m[1].strip()) if v]
+    else:
+        m = re.match(r"color\(\s*srgb\s+([^)]+)\)", s or "")
+        if not m:
+            return None
+        v = [float(x) for x in re.split(r"[ ,/]+", m[1].strip()) if x]
+        p = [c * 255 for c in v[:3]] + v[3:4]
     h = "#" + "".join(f"{round(v):02x}" for v in p[:3])
     return h + f"{round(p[3] * 255):02x}" if len(p) > 3 and p[3] < 1 else h
 

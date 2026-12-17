@@ -41,17 +41,19 @@ def expected_errors(fn):
 def search_sections(slot: str, content_shape: dict[str, Any] | None = None, mood: list[str] | None = None,
                     project_id: str | None = None, selected: list[str] | None = None, plan_size: int = 7,
                     category: str | None = None, k: int = 20, include_excluded: bool = False,
-                    avoid: list[str] | None = None) -> dict:
+                    avoid: list[str] | None = None, boldness: str = "bold") -> dict:
     """Scored candidates for one page slot, after the anti-repetition rules.
 
     content_shape: what the user's content needs, e.g. {"headings": 1, "items": 3, "words": 60, "images": 1, "price": true}.
     mood / avoid: tags wanted / not wanted (dark, light, muted, vivid, warm, cool, airy, dense, image-led, text-led, motion:rich, …).
     selected: section ids already picked for this plan (keeps the page varied and caps any one source at 40%).
+    boldness: safe | bold | wild (the brief's creative.boldness): how much bold-looking sections are favoured;
+    every candidate carries `components.expressive` (0–1, its percentile boldness in the library).
     Sections used in the last 5 projects are excluded. Returns `gap: true` when fewer than 6 candidates remain."""
     with Library() as lib:
         return search.search_sections(lib, slot, content_shape=content_shape, mood=mood, project_id=project_id,
                                       selected=selected, plan_size=plan_size, category=category, k=k,
-                                      include_excluded=include_excluded, avoid=avoid)
+                                      include_excluded=include_excluded, avoid=avoid, boldness=boldness)
 
 
 @server.tool()
