@@ -4,27 +4,114 @@
   "title": "Image manifest",
   "description": "Maps the user's image files to planned slots. Input to `sf image-audit files --manifest`.",
   "type": "object",
-  "required": ["images"],
+  "required": [
+    "images"
+  ],
   "properties": {
-    "palette": { "type": "array", "items": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" } },
+    "palette": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{3,8}$"
+      }
+    },
     "images": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["file", "rights"],
+        "required": [
+          "file",
+          "rights"
+        ],
         "properties": {
-          "file": { "type": "string", "description": "Path relative to the manifest" },
-          "slot": { "type": "string", "description": "page.section.slot id from the section plan" },
-          "role": { "enum": ["hero", "full-bleed", "content", "product", "proof", "mood", "human", "decorative", "thumbnail", "avatar", "logo", "icon"] },
-          "min_width": { "type": "integer", "description": "Largest rendered CSS width × 2" },
-          "aspect": { "type": "string", "examples": ["16:9", "4:3", "1:1", "4:5"] },
-          "focal_point": { "type": "object", "properties": { "x": { "type": "number", "minimum": 0, "maximum": 1 }, "y": { "type": "number", "minimum": 0, "maximum": 1 } } },
-          "text_overlay": { "type": "boolean" },
-          "alt": { "type": "string", "description": "Empty string for decorative images" },
-          "rights": { "enum": ["owned", "licensed", "generated", "user-supplied", "unknown"] },
-          "licence_ref": { "type": "string" },
-          "stage": { "enum": ["source", "export"] },
-          "notes": { "type": "string" }
+          "file": {
+            "type": "string",
+            "description": "Path relative to the manifest"
+          },
+          "slot": {
+            "type": "string",
+            "description": "page.section.slot id from the section plan"
+          },
+          "role": {
+            "enum": [
+              "hero",
+              "full-bleed",
+              "content",
+              "product",
+              "proof",
+              "mood",
+              "human",
+              "decorative",
+              "thumbnail",
+              "avatar",
+              "logo",
+              "icon"
+            ]
+          },
+          "min_width": {
+            "type": "integer",
+            "description": "Largest rendered CSS width × 2"
+          },
+          "aspect": {
+            "type": "string",
+            "examples": [
+              "16:9",
+              "4:3",
+              "1:1",
+              "4:5"
+            ]
+          },
+          "focal_point": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "text_overlay": {
+            "type": "boolean"
+          },
+          "alt": {
+            "type": "string",
+            "description": "Empty string for decorative images"
+          },
+          "rights": {
+            "enum": [
+              "owned",
+              "licensed",
+              "generated",
+              "user-supplied",
+              "unknown"
+            ]
+          },
+          "licence_ref": {
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "source",
+              "export"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Export stem (defaults to the file's stem)"
+          },
+          "max_width": {
+            "type": "integer",
+            "description": "Largest export width (largest rendered CSS width × 2)"
+          }
         }
       }
     }

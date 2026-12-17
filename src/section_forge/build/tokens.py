@@ -22,6 +22,7 @@ FONTS = {
     "humanist-sans": ("Source Sans 3", "Source_Sans_3", "warm humanist text face"),
     "humanist-serif": ("Source Serif 4", "Source_Serif_4", "readable text serif"),
     "editorial-serif": ("Newsreader", "Newsreader", "editorial display serif"),
+    "soft-serif": ("Fraunces", "Fraunces", "soft, warm display serif with character"),
     "mono": ("Geist Mono", "Geist_Mono", "monospace for data"),
 }
 DEFAULT_PAIR = {"display": "technical-grotesk", "body": "humanist-sans"}
@@ -109,7 +110,8 @@ def synthesise(project_dir: Path, overrides: dict | None = None) -> dict:
     sy = SECTION_Y.get(density, SECTION_Y["medium"])
     system = {
         "project": plan["project"], "density": density, "why": why,
-        "fonts": {k: {"family": f[0], "import": f[1]} for k, f in fonts.items()},
+        "fonts": {k: {"family": f[0], "import": f[1], "generic": "serif" if "serif" in f[2] else "sans-serif"}
+                  for k, f in fonts.items()},
         "type": {"ratio": ratio, "body_px": body, "sizes_px": {k: round(v, 2) for k, v in sizes.items()},
                  "display": {"min_px": display_min, "max_px": display_max}},
         "space": {"base_px": 4, "container_px": container, "gutter_px": gutter, "section_y": sy},
@@ -180,8 +182,8 @@ def tokens_css(system: dict) -> str:
         f"  --ease-in-out: {m['ease_in_out']};",
         "}",
         "@theme inline {",
-        "  --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;",
-        "  --font-body: var(--font-body-face), ui-sans-serif, system-ui, sans-serif;",
+        f"  --font-display: var(--font-display-face), {_fallback(system['fonts']['display'])};",
+        f"  --font-body: var(--font-body-face), {_fallback(system['fonts']['body'])};",
         "}",
         ":root {",
         f"  --container: {s['container_px']}px;",
@@ -197,6 +199,12 @@ def tokens_css(system: dict) -> str:
         "}",
     ]
     return "\n".join(lines) + "\n"
+
+
+def _fallback(font: dict) -> str:
+    if font.get("generic") == "serif":
+        return "ui-serif, Georgia, serif"
+    return "ui-sans-serif, system-ui, sans-serif"
 
 
 def fonts_ts(system: dict) -> str:

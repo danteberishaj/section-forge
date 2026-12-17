@@ -34,7 +34,7 @@ never loosen them to pass.
 | check | passes when |
 |---|---|
 | `axe@1440`, `axe@390` | 0 serious/critical violations after scrolling the page (entrances done) |
-| `keyboard.path` | skip link first; every focusable reached once, in DOM order; ring ≥ 2 px; never covered (hit-test at the centre) or off-screen; targets ≥ 24 × 24 |
+| `keyboard.path` | skip link first; every Tab stop reached once, in DOM order (`tabindex=-1` elements, such as the inactive tabs of a roving-tabindex tab list, are not Tab stops); ring ≥ 2 px; never covered (hit-test at the centre) or off-screen; targets ≥ 24 × 24 |
 | `keyboard.menu` | mobile menu opens from the keyboard, traps focus, closes on Esc, returns focus |
 | `keyboard.widgets` | accordion and toggles operate from the keyboard |
 | `overflow.320-1920` | no horizontal scroll at 9 widths (320 px also covers 400% zoom) |
@@ -42,7 +42,7 @@ never loosen them to pass.
 | `content-without-js` | no text hidden with JS off (§7: content never waits for an animation) |
 | `structure`, `anchors` | one h1, no heading skips, landmarks, `lang`, title, description; every `#anchor` exists |
 | `no-placeholder-copy` | no lorem / placeholder / TODO |
-| `no-unapproved-media` | every image, video and background comes from the brief's approved assets |
+| `no-unapproved-media` | every image, video and background (each srcset candidate counted) comes from the brief's assets or the pre-build export (`plan/image-manifest.export.json`) |
 | `no-source-copy` | no 6-word run shared with the planned sections' captured text |
 | `image-audit.rendered` | 0 fails at 390 and 1440 (`sf image-audit rendered`) |
 | `lighthouse.mobile`, `.desktop` | perf ≥ 90, a11y ≥ 95, best practices ≥ 95, LCP ≤ 2.5 s, CLS ≤ 0.1 (Playwright's Chromium) |
@@ -55,3 +55,12 @@ never loosen them to pass.
 - Lighthouse 100 / 100 / 100 / 100 on mobile and desktop; LCP 0.9 s mobile; CLS 0.
 
 Review findings and the content gaps left for the user (signup URL, contact, legal pages) are in `projects/paceline/build/review/review.md`.
+
+## Whiskerwood (second build: photos)
+
+A neighbourhood pet shop with grooming: 11 sections from 6 sources (novelty 0.71) and a Color Swirl palette (pine, cream, mustard, sage). Ten generated photographs went through the full image path: the user approved each one (one was regenerated); `sf image-audit export` then produced 74 files within budget. The site shows them with `<picture>` (AVIF source, WebP `<img>`) from `images.json`, because a static export can't produce optimised srcsets with `next/image`. The gate passed with all 16 checks:
+
+- axe: 0 at both widths. Lighthouse: 99 / 100 / 100 / 100 mobile (LCP 2.2 s) and 100 across the board on desktop (LCP 0.5 s); CLS 0.
+- The first photo build exposed three measurement bugs, all fixed with tests and with no threshold changed. Resolution read the density-corrected `naturalWidth` of srcset images. The media check didn't know the export manifest. The keyboard walk counted roving-tabindex tabs as Tab stops.
+
+Review and content gaps (booking URL, logo, privacy page, copy approval): `projects/whiskerwood/build/review/review.md`.

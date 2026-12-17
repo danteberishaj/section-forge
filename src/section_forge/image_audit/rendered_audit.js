@@ -44,6 +44,19 @@
         return rb.width * rb.height - ra.width * ra.height;
       })[0] || null;
 
+  // For a w-descriptor srcset, naturalWidth is density-corrected (≈ the sizes width), so read the chosen
+  // candidate's declared width instead; fall back to naturalWidth for plain src images.
+  const intrinsicWidth = (img) => {
+    const cur = img.currentSrc;
+    const sets = [img.getAttribute('srcset')];
+    if (img.parentElement?.tagName === 'PICTURE') img.parentElement.querySelectorAll('source').forEach(s => sets.push(s.getAttribute('srcset')));
+    if (cur) for (const set of sets.filter(Boolean)) for (const part of set.split(',')) {
+      const [u, d] = part.trim().split(/\s+/);
+      if (d && /^\d+w$/.test(d) && new URL(u, location.href).href === cur) return parseInt(d, 10);
+    }
+    return img.naturalWidth;
+  };
+
   for (const img of imgs) {
     const r = img.getBoundingClientRect();
     const above = isAboveFold(img);
@@ -62,12 +75,13 @@
     }
 
     // Resolution vs rendered size
-    if (img.naturalWidth && r.width) {
+    const nw = img.naturalWidth ? intrinsicWidth(img) : 0;
+    if (nw && r.width) {
       const need = r.width * dpr;
-      const ratio = img.naturalWidth / need;
-      if (ratio < 0.75) add('fail', 'resolution', img, `Under-resolved: ${img.naturalWidth}px source for ${Math.round(need)}px needed (${Math.round(r.width)}css × ${dpr}dpr)`);
-      else if (ratio < 1) add('warn', 'resolution', img, `Slightly under-resolved: ${img.naturalWidth}px for ${Math.round(need)}px needed`);
-      else if (ratio > 2.5 && !img.srcset) add('warn', 'oversize', img, `Oversized: ${img.naturalWidth}px source for ${Math.round(need)}px needed, add srcset/sizes`);
+      const ratio = nw / need;
+      if (ratio < 0.75) add('fail', 'resolution', img, `Under-resolved: ${nw}px source for ${Math.round(need)}px needed (${Math.round(r.width)}css × ${dpr}dpr)`);
+      else if (ratio < 1) add('warn', 'resolution', img, `Slightly under-resolved: ${nw}px for ${Math.round(need)}px needed`);
+      else if (ratio > 2.5 && !img.srcset) add('warn', 'oversize', img, `Oversized: ${nw}px source for ${Math.round(need)}px needed, add srcset/sizes`);
     }
 
     // Layout shift protection

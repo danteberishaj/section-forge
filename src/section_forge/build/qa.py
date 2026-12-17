@@ -32,7 +32,7 @@ JS_FOCUSABLES = """() => {
   const visible = (el) => { if (el.closest('[inert], dialog:not([open])')) return false;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return false;
     return el.getClientRects().length > 0; };
-  const els = [...document.querySelectorAll(sel)].filter(visible);
+  const els = [...document.querySelectorAll(sel)].filter(el => el.tabIndex >= 0).filter(visible);
   els.forEach((el, i) => el.setAttribute('data-qa-i', i));
   return els.length;
 }"""
@@ -259,6 +259,37 @@ def _shingles(text: str) -> set[tuple[str, ...]]:
     return {tuple(w[i:i + SHINGLE]) for i in range(len(w) - SHINGLE + 1)}
 
 
+def media_urls(values: list) -> list[str]:
+    """Every URL in what the page reports: a srcset string ("a.avif 480w, b.avif 768w") counts as several."""
+    out: list[str] = []
+    for v in values:
+        if not v:
+            continue
+        v = str(v)
+        if v.startswith("data:"):
+            continue
+        if v.lstrip().startswith(("background", "--")) or "url(" in v:
+            out += re.findall(r"url\(['\"]?([^'\")]+)", v)
+        elif "," in v or re.search(r"\s\d+(\.\d+)?[wx]\b", v):
+            out += [p.strip().split()[0] for p in v.split(",") if p.strip()]
+        else:
+            out.append(v)
+    return [u for u in dict.fromkeys(out) if not u.startswith("data:")]
+
+
+def approved_media(project_dir: Path, brief: dict) -> set[str]:
+    """File names the site may show: the brief's own assets, plus files the pre-build export made from
+    approved images (plan/image-manifest.export.json; the export refuses images without known rights)."""
+    names = {Path(i.get("path") or i.get("file") or "" if isinstance(i, dict) else i).name
+             for i in (brief.get("assets", {}).get("images") or [])}
+    exp = Path(project_dir) / "plan" / "image-manifest.export.json" if project_dir else None
+    if exp and exp.exists():
+        for im in json.loads(exp.read_text(encoding="utf-8")).get("images", []):
+            if im.get("rights") and im.get("rights") != "unknown":
+                names.add(Path(im["file"]).name)
+    return names - {""}
+
+
 def content(browser: Browser, url: str, project_dir: Path, brief: dict) -> list[dict]:
     page = _page(browser, 1440)
     page.goto(url, wait_until="networkidle")
@@ -272,8 +303,8 @@ def content(browser: Browser, url: str, project_dir: Path, brief: dict) -> list[
     ]
     ph = sorted({m.group(0) for m in PLACEHOLDER.finditer(s["text"])})
     out.append(check("no-placeholder-copy", not ph, {"found": ph}))
-    approved = {Path(i.get("path", i) if isinstance(i, dict) else i).name for i in (brief.get("assets", {}).get("images") or [])}
-    unapproved = [src for src in s["imgs"] if src and Path(str(src).split("?")[0]).name not in approved]
+    approved = approved_media(project_dir, brief)
+    unapproved = [u for u in media_urls(s["imgs"]) if Path(u.split("?")[0].split("#")[0]).name not in approved]
     out.append(check("no-unapproved-media", not unapproved, {"approved": len(approved), "unapproved": unapproved[:5]},
                      "images, video and backgrounds must come from the brief's approved assets"))
     src = set().union(*(_shingles(t) for t in _source_text(project_dir))) if project_dir else set()

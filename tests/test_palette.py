@@ -206,3 +206,24 @@ def test_cli_validate_and_tokens(data, tmp_path):
     assert r.exit_code == 0 and "valid" in r.output
     r = CliRunner().invoke(app, ["palette", "tokens", str(tmp_path / "plan" / "palette.json")])
     assert "--color-accent: #E8673A;" in r.output
+
+
+def test_plan_dir_defaults_next_to_brief(tmp_path):
+    from section_forge.research.pipeline import plan_dir_for
+    brief_path = tmp_path / "projects" / "acme" / "brief.json"
+    assert plan_dir_for({"project": "acme"}, brief_path, None) == brief_path.parent / "plan"
+
+
+def test_balanced_direction_beats_playful_words():
+    from section_forge.palette.tone import tone_profile
+    brief = {"brand": {"mood": ["warm", "friendly"]}, "tone": "Warm and a little playful."}
+    assert tone_profile(brief).chroma == "vivid"
+    p = tone_profile(brief, {"mood_tags": ["light", "warm", "balanced-colour"]})
+    assert (p.chroma, p.accents) == ("balanced", 1)
+
+
+def test_direction_colour_families_lead_the_search():
+    from section_forge.palette.sources import seed_labels
+    from section_forge.palette.tone import tone_profile
+    p = tone_profile({"brand": {"mood": ["warm"]}}, {"mood_tags": ["light", "warm"], "colour_families": ["Greens"]})
+    assert seed_labels(p)[0] == "greens"

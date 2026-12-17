@@ -10,7 +10,7 @@ Agent (Python) that builds Next.js websites from a content brief. Read docs/PLAN
 - Specs, plans and manifests must validate against schemas/.
 - Generated sites go in projects/<name>/ (gitignored).
 - Colour research reads only sources whose robots.txt allows it (Design Seeds, the library, the user's own images). Pinterest, Dribbble, Behance, Coolors, Color Hunt and Reddit are never fetched: ask the user to save pins and pass them with `sf palette run --image`.
-- Image checks: `uv run sf image-audit files …` and `uv run sf image-audit rendered <url>`.
+- Image checks: `uv run sf image-audit files …`, `uv run sf image-audit export <manifest> <out>` (pre-build) and `uv run sf image-audit rendered <url>`.
 - Stack: the agent and its tools are Python (uv, `src/section_forge`); generated sites are Next.js (App Router, TypeScript, Tailwind, Motion, next/image, next/font).
 - Run tests with `uv run pytest` (`-m "not browser"` skips the Chromium tests).
 - Windows without long paths: keep `SF_DATA` (and the project) at a short path, or crawl screenshots fail to save past 260 characters.

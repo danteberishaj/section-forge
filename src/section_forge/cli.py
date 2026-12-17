@@ -84,6 +84,26 @@ def image_files_cmd(
     raise typer.Exit(1 if any(r.status == "fail" for r in results) else 0)
 
 
+@image_app.command("export")
+def image_export_cmd(
+    manifest: Annotated[Path, typer.Argument(help="Image manifest with approved files, rights and alt text")],
+    out: Annotated[Path, typer.Argument(help="Output folder, e.g. projects/<name>/app/public/images")],
+) -> None:
+    """Pre-build: export AVIF + WebP at standard widths (no upscaling, sRGB, metadata stripped) and images.json."""
+    from section_forge.image_audit.export import export_manifest
+
+    try:
+        index = export_manifest(manifest, out)
+    except ValueError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(2)
+    for stem, v in index.items():
+        drop = f"  (dropped {', '.join(map(str, v['dropped']))}: over budget at the quality floor)" if v["dropped"] else ""
+        typer.echo(f"  {stem}: {v['width']}×{v['height']} → {', '.join(map(str, v['widths']))}{drop}")
+    typer.echo(f"wrote {out / 'images.json'} and {manifest.parent / 'image-manifest.export.json'}")
+    typer.echo(f"next: sf image-audit files --manifest {manifest.parent / 'image-manifest.export.json'}")
+
+
 @image_app.command("rendered")
 def image_rendered_cmd(
     url: Annotated[str, typer.Argument(help="Page URL, e.g. http://localhost:3000/")],

@@ -105,7 +105,7 @@ section-forge/
 | Framework | Next.js (App Router) + TypeScript | Routing, metadata, image and font optimisation built in |
 | Styling | Tailwind CSS with design tokens as CSS variables | Tokens from design-system synthesis map 1:1 |
 | Motion | Motion (+ CSS where enough) | Springs/stagger with reduced-motion support |
-| Images | `next/image` | srcset, lazy loading, LCP `priority`, explicit sizes → matches image-audit rules |
+| Images | `<picture>` (AVIF + WebP) from `sf image-audit export`'s `images.json` | srcset per format, lazy loading, LCP `fetchpriority`, explicit sizes → matches image-audit rules (`next/image` can't optimise in a static export) |
 | Fonts | `next/font` (self-hosted) | No layout shift; licensed or open fonts only |
 | QA | Playwright (from Python) + axe + Lighthouse CLI | Same tools as capture |
 
@@ -164,7 +164,7 @@ Full detail in [RAG.md](RAG.md).
 | M3 | Design Research skill | `sf research` turns a brief into slots, searches the library, crawls only while slots have gaps, and writes a schema-valid section plan + approval doc; run live on `examples/briefs/paceline.json` from an empty library (done) |
 | M3.5 | Colour Palette skill | `sf palette` researches palettes (Design Seeds feed, library templates, user-saved pins), scores them against the brief's tone and writes WCAG-checked colour roles; run live on Paceline (done) |
 | M4 | Reverse-Engineer skill | `sf spec run` captures each section, builds a schema-valid spec and verifies it with a grey-box rebuild + wireframe diff; 20 live Framer sections from 9 templates (nav, hero, logos, about, features, process, stats, testimonials, integrations, pricing, FAQ, CTA, footer) pass at all 4 breakpoints in one run, first round (worst: edge 0.05 %, tile 14 %, SSIM 0.992 vs 1 % / 20 % / 0.98) (done) |
-| M5 | Builder | `sf build` covers the scaffold (Next 16 static export, Tailwind 4, Motion), design-system synthesis from the palette and specs, per-section build briefs, design review, the QA gate and the usage record. Paceline was built end to end: 14 sections from 7 sources, product UI in HTML. The gate passes all 16 checks (axe 0, full keyboard path, no overflow 320–1920, reduced motion and no-JS clean, no source copy) with Lighthouse 100 on all four categories, mobile and desktop (LCP 0.9 s, CLS 0) (done) |
+| M5 | Builder | `sf build` covers the scaffold (Next 16 static export, Tailwind 4, Motion), design-system synthesis from the palette and specs, per-section build briefs, design review, the QA gate and the usage record. Paceline was built end to end: 14 sections from 7 sources, product UI in HTML. The gate passes all 16 checks (axe 0, full keyboard path, no overflow 320–1920, reduced motion and no-JS clean, no source copy) with Lighthouse 100 on all four categories, mobile and desktop (LCP 0.9 s, CLS 0). Whiskerwood (pet shop with 10 approved generated photos, `sf image-audit export`) passes the same gate (done) |
 | M6 | Diversity + evals | 10 briefs in the same category → pairwise fingerprint distance above threshold; human review rubric |
 | M7 | Hosting | Runs as a hosted agent; library as remote MCP |
 

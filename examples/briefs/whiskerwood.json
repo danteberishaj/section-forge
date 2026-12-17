@@ -1,0 +1,84 @@
+{
+  "project": "whiskerwood",
+  "category": "shop",
+  "product": {
+    "name": "Whiskerwood",
+    "one_liner": "The neighbourhood pet shop on Mill Lane: good food, sensible kit and gentle grooming, from people who know your dog by name.",
+    "problem": "Big online stores sell everything and know nothing about your pet. You want someone to tell you which food suits an itchy spaniel, and a groomer your nervous rescue will actually walk in to.",
+    "about": "Whiskerwood opened on Mill Lane in 2014. Nell and Sam run the shop floor, Priya runs the grooming room, and all of us have pets of our own. We stock what we'd feed our own animals and we'll order in anything we don't have.",
+    "features": [
+      { "title": "Dog food & treats", "body": "Grain-free, raw-ready and sensitive-stomach ranges, plus treats made in small batches nearby.", "media": "dog-food" },
+      { "title": "Cats", "body": "Wet and dry food, litter that doesn't track, scratchers that survive real cats.", "media": "cat" },
+      { "title": "Small pets", "body": "Hay, bedding and food for rabbits, guinea pigs and hamsters, sold loose or by the bag.", "media": "small-pets" },
+      { "title": "Walks & beds", "body": "Leads, harnesses and beds we've tested on our own dogs. Try harnesses on in the shop.", "media": "accessories" }
+    ],
+    "services": [
+      { "title": "Full groom", "body": "Bath, blow-dry, cut and style, nails and ears. Around two hours, never rushed.", "media": "groom-full" },
+      { "title": "Bath & tidy", "body": "Bath, brush-out, face, feet and tail tidy. For in-between visits.", "media": "groom-bath" },
+      { "title": "Puppy intro", "body": "A short, gentle first visit so puppies learn the sounds and smells before their first full groom.", "media": "puppy" },
+      { "title": "Nail clip", "body": "Walk-in, no appointment needed, five minutes." }
+    ],
+    "steps": [
+      { "title": "Book a slot", "body": "Online or at the counter. Tell us about coat, temperament and anything that worries your dog." },
+      { "title": "Drop off and settle in", "body": "Priya meets every dog in the shop first. Nervous dogs get a slower start and a quiet room." },
+      { "title": "Collect, with notes", "body": "We text when your dog is ready and tell you what we noticed about skin, ears and nails." }
+    ],
+    "proof": {
+      "stats": [
+        { "value": "2014", "label": "on Mill Lane since" },
+        { "value": "1,400+", "label": "products on our shelves" },
+        { "value": "4.9", "label": "average grooming review", "source": "312 reviews, 2025" }
+      ],
+      "testimonials": [
+        { "quote": "Biscuit used to shake at the vet's door. He pulls me into Whiskerwood now. Priya is endlessly patient.", "name": "Hannah Lowe", "role": "Biscuit's person" },
+        { "quote": "Nell sorted out our cat's food in one conversation after months of guessing online.", "name": "Tomás Reyes", "role": "Pickle's person" },
+        { "quote": "They ordered in the exact hay our rabbits like and texted when it arrived. That's a proper local shop.", "name": "Ade Okafor", "role": "Juniper and Fig's person" }
+      ]
+    },
+    "pricing": [
+      { "name": "Small dogs", "price": "£38", "for": "Up to 10 kg", "features": ["Full groom", "Nails and ears", "Around 1.5 hours"], "cta": "Book a groom" },
+      { "name": "Medium dogs", "price": "£48", "for": "10–25 kg", "features": ["Full groom", "Nails and ears", "Around 2 hours"], "cta": "Book a groom", "highlight": true },
+      { "name": "Large dogs", "price": "£60", "for": "Over 25 kg", "features": ["Full groom", "Nails and ears", "Around 2.5 hours"], "cta": "Book a groom" }
+    ],
+    "faq": [
+      { "q": "Do you groom cats?", "a": "Not yet. We groom dogs only, but we're happy to recommend a cat groomer nearby." },
+      { "q": "My dog is nervous. Can you still groom them?", "a": "Usually, yes. Book a puppy intro or a bath and tidy first so they can get to know Priya without a long session." },
+      { "q": "Can you order something you don't stock?", "a": "Yes. Ask at the counter or by phone and we'll order it in, usually within a week." },
+      { "q": "Do you deliver?", "a": "We deliver food locally on Thursdays for orders over £30, free within two miles." },
+      { "q": "Can I bring my dog into the shop?", "a": "Please do. There's water by the door and a treat jar on the counter." }
+    ],
+    "visit": {
+      "address": "14 Mill Lane, Ashby Vale",
+      "hours": [
+        { "days": "Monday–Friday", "time": "9:00–18:00" },
+        { "days": "Saturday", "time": "9:00–17:00" },
+        { "days": "Sunday", "time": "10:00–14:00" }
+      ],
+      "phone": "020 7946 0321",
+      "grooming_days": "Tuesday to Saturday"
+    }
+  },
+  "audience": "Dog, cat and small-pet owners within a few miles of the shop, many with a pet that needs extra care (sensitive stomach, nervous at the groomer, a fussy eater)",
+  "goal": "Book a groom",
+  "pages": [
+    {
+      "route": "/",
+      "purpose": "Show what the shop stocks, get dog owners to book a groom, and get everyone to visit",
+      "required_slots": ["nav", "hero", "overview", "services", "how-it-works", "about", "testimonials", "pricing", "faq", "cta", "footer"]
+    }
+  ],
+  "brand": {
+    "colors": [],
+    "mood": ["warm", "friendly", "natural"],
+    "avoid": ["cartoonish", "clinical", "corporate"]
+  },
+  "assets": {
+    "folder": "projects/whiskerwood/assets",
+    "images": [],
+    "product_screenshots_available": false,
+    "generation_allowed": true
+  },
+  "proof_permissions": { "customer_logos": false, "testimonials": true },
+  "tone": "Warm, plain and a little playful. Short sentences. Talk like a shopkeeper who knows your pet, never like a chain store.",
+  "copy_status": "draft"
+}

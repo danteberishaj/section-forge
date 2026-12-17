@@ -87,7 +87,7 @@ def run(brief_path: str | Path, out: str | Path | None = None, fetch: bool = Tru
         log: Callable[[str], None] = print) -> dict:
     brief = B.load_brief(brief_path)
     from section_forge.research.pipeline import plan_dir_for
-    plan_dir = Path(out) if out else plan_dir_for(brief_path, brief)
+    plan_dir = plan_dir_for(brief, Path(brief_path), out)
     plan_dir.mkdir(parents=True, exist_ok=True)
     direction = B.load_direction(plan_dir)
     profile = tone_profile(brief, direction)

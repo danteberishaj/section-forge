@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from section_forge.build.briefs import section_brief
-from section_forge.build.qa import _shingles
+from section_forge.build.qa import _shingles, approved_media, media_urls
 from section_forge.build.record import usage_plan
 from section_forge.build.scaffold import TEMPLATE, site_content
 from section_forge.build.serve import serve
@@ -168,3 +168,48 @@ def test_gate_passes_a_clean_page(tmp_path, browser):
         kb = qa.keyboard(browser, url)[0]
     assert all(c["passed"] for c in checks), [c for c in checks if not c["passed"]]
     assert kb["passed"] and kb["measured"]["reached"] == 2, kb
+
+
+def test_media_urls_split_srcsets_and_backgrounds():
+    got = media_urls(["http://x/images/a-768.avif", "/images/a-480.avif 480w, /images/a-768.avif 768w",
+                      'background-image: url("/images/bg.webp")', None, "data:image/gif;base64,AA"])
+    assert got == ["http://x/images/a-768.avif", "/images/a-480.avif", "/images/a-768.avif", "/images/bg.webp"]
+
+
+def test_approved_media_reads_the_export_manifest(tmp_path):
+    (tmp_path / "plan").mkdir()
+    (tmp_path / "plan" / "image-manifest.export.json").write_text(json.dumps({"images": [
+        {"file": "../app/public/images/hero-480.avif", "rights": "generated"},
+        {"file": "../app/public/images/odd-480.avif", "rights": "unknown"}]}), encoding="utf-8")
+    names = approved_media(tmp_path, {"assets": {"images": [{"path": "assets/logo.svg"}]}})
+    assert names == {"hero-480.avif", "logo.svg"}
+    assert approved_media(None, {}) == set()
+
+
+SRCSET = """<!doctype html><html lang="en"><head><title>t</title><style>body{margin:0}</style></head><body>
+<img id="p" alt="x" width="350" height="350" style="width:350px;height:350px" sizes="350px"
+     srcset="{a} 768w">
+<div role="tablist"><button role="tab" aria-selected="true">One</button><button role="tab" tabindex="-1">Two</button></div>
+</body></html>"""
+
+
+@pytest.mark.browser
+def test_srcset_resolution_and_roving_tabindex(tmp_path, browser):
+    """naturalWidth of a 768w candidate shown at 350px reads ≈350 (density-corrected); the audit must use 768.
+    A tab with tabindex=-1 is not a Tab stop."""
+    from PIL import Image
+    from section_forge.build import qa
+    from section_forge.image_audit.rendered import audit_page
+    Image.new("RGB", (768, 768), "#8a6").save(tmp_path / "a.png")
+    _site(tmp_path, SRCSET.replace("{a}", "a.png"))
+    with serve(tmp_path) as url:
+        ctx = browser.new_context(viewport={"width": 390, "height": 800}, device_scale_factor=2)
+        page = ctx.new_page(); page.goto(url, wait_until="networkidle")
+        res = audit_page(page)
+        natural = page.evaluate("document.getElementById('p').naturalWidth"); ctx.close()
+        focusables = browser.new_page(); focusables.goto(url)
+        n = focusables.evaluate(qa.JS_FOCUSABLES); focusables.close()
+    assert natural < 400  # the trap: density-corrected
+    fails = [f for f in res["findings"] if f.get("check") == "resolution" and f.get("status") == "fail"]
+    assert not fails, fails
+    assert n == 1

@@ -11,6 +11,7 @@ Images decide whether a site looks premium or cheap more than any other single f
 
 **Tools** (Python, in `src/section_forge/image_audit/`, see its README):
 - `uv run sf image-audit files <files|dirs> [--manifest m.json] [--palette "#hex,…"] [--stage export] [--json]`: file-level checks
+- `uv run sf image-audit export <manifest> <out>`: pre-build export (AVIF + WebP per role budget, sRGB, metadata stripped) plus `images.json` and `image-manifest.export.json`
 - `uv run sf image-audit rendered <url> [--widths 390,768,1024,1440] [--json]`: opens the built page in Chromium at each width and runs the in-page checker (`rendered_audit.js`)
 
 ---
@@ -38,8 +39,8 @@ Images decide whether a site looks premium or cheap more than any other single f
 ## Mode 2: Pre-build (called by site-builder before components)
 
 1. Apply the fixes agreed in fit mode: crops per breakpoint (art direction), focal points, colour harmonisation if needed (gentle grade toward the brand palette, never altering product UI colours).
-2. Export the final set: AVIF + WebP (+ JPEG fallback only if required), widths `[480, 768, 1024, 1440, 1920, 2560]` capped at the source width, sRGB, **metadata stripped** (EXIF/GPS removed), SVG for logos/icons (optimised, `currentColor` where monochrome).
-3. Re-run `sf image-audit files --stage export` on the exported set; every file must pass weight budgets.
+2. Export the final set with `uv run sf image-audit export plan/image-manifest.json app/public/images`: AVIF + WebP, widths `[480, 768, 1024, 1440, 1920, 2560]` capped at the source width and the image's `max_width`, sRGB, **metadata stripped** (EXIF/GPS removed). Quality steps down to a floor to meet the role's weight budget; a width that still can't meet it is dropped, never shipped over budget. SVG for logos/icons (optimised, `currentColor` where monochrome).
+3. Re-run `sf image-audit files --manifest plan/image-manifest.export.json --stage export`; every file must pass weight budgets. Never loosen a budget to make a file pass.
 4. Write alt text for each image from its job in context (not "image of…"; decorative → `alt=""`). Store it in the manifest.
 5. Confirm rights for every file (`owned`, `licensed` with licence reference, `generated`, `user-supplied`). Anything unknown is ❌ until the user confirms. Never use any image taken from a source template.
 

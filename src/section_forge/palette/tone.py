@@ -37,6 +37,7 @@ class ToneProfile:
     harmony: list[str] = field(default_factory=lambda: ["monochrome", "analogous", "complementary"])
     text_contrast: float = 7.0             # body text on surface (WCAG), at least
     anchors: list[str] = field(default_factory=list)   # brand colours that must survive
+    families: list[str] = field(default_factory=list)  # colour families the direction asks for (Design Seeds tags)
     words: list[str] = field(default_factory=list)     # where the profile came from
     avoid: list[str] = field(default_factory=list)
 
@@ -65,7 +66,8 @@ def tone_profile(brief: dict, direction: dict | None = None) -> ToneProfile:
     want = list((direction or {}).get("mood_tags") or []) or _tags_for(words)
     avoid = list((direction or {}).get("avoid_tags") or []) or _tags_for([w.lower() for w in b.get("avoid") or []])
     avoid = [t for t in avoid if t not in want]
-    p = ToneProfile(words=words, avoid=avoid, anchors=[c for c in b.get("colors") or []])
+    p = ToneProfile(words=words, avoid=avoid, anchors=[c for c in b.get("colors") or []],
+                    families=[str(x).lower() for x in (direction or {}).get("colour_families") or []])
 
     # Surface: explicit tag, else the brand's lightest/darkest anchor, else light.
     if "dark" in want or ("light" in avoid and "light" not in want):
@@ -82,7 +84,9 @@ def tone_profile(brief: dict, direction: dict | None = None) -> ToneProfile:
         if cand:
             p.surface_l = cand[0]
 
-    if "vivid" in want or "vivid" not in avoid and LOUD & set(words):
+    # An explicit direction tag beats words picked out of the brief's prose.
+    balanced = "balanced-colour" in ((direction or {}).get("mood_tags") or [])
+    if "vivid" in want or not balanced and "vivid" not in avoid and LOUD & set(words):
         p.chroma, p.accent_c = "vivid", (0.18, 0.28)
     elif "muted" in want or "vivid" in avoid:
         p.chroma, p.accent_c = "muted", (0.09, 0.17)
@@ -95,7 +99,7 @@ def tone_profile(brief: dict, direction: dict | None = None) -> ToneProfile:
     p.warmth = 0.8 if warm and not cool else 0.2 if cool and not warm else 0.5
     p.neutral_tint = 0.006 if p.chroma == "muted" and not warm else 0.014
 
-    loud = bool(LOUD & set(words)) and "vivid" not in avoid
+    loud = bool(LOUD & set(words)) and "vivid" not in avoid and not balanced
     p.accents = 2 if loud else 1
     p.harmony = ["complementary", "triadic-ish", "analogous"] if loud else ["monochrome", "analogous", "complementary"]
     if "airy" in want or CALM & set(words):

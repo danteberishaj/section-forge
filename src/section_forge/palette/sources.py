@@ -54,8 +54,8 @@ def hue_label(hex_colour: str) -> str:
 
 
 def seed_labels(profile: ToneProfile) -> list[str]:
-    """Which Design Seeds tags to read for this tone: the anchors' families first, then the mood's."""
-    out: list[str] = []
+    """Which Design Seeds tags to read for this tone: the direction's and anchors' families first, then the mood's."""
+    out: list[str] = list(dict.fromkeys(profile.families))
     for c in profile.anchors:
         lbl = hue_label(c)
         if lbl not in out:

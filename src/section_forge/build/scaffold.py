@@ -16,13 +16,23 @@ TEMPLATE = REPO / "templates" / "app"
 NPM = "npm.cmd" if shutil.which("npm.cmd") else "npm"
 
 
-def site_content(brief: dict) -> dict:
-    """Everything a component may print comes from here: the brief's own words, never source copy."""
+def _page_bg(project_dir: Path) -> str | None:
+    pal = project_dir / "plan" / "palette.json"
+    if pal.exists():
+        return json.loads(pal.read_text(encoding="utf-8")).get("chosen", {}).get("roles", {}).get("bg")
+    return None
+
+
+def site_content(brief: dict, page_bg: str | None = None) -> dict:
+    """Everything a component may print comes from here: the brief's own words, never source copy.
+    Theme colour: the brand's second colour, else its only one, else the palette's page colour."""
     p = brief["product"]
+    brand = brief.get("brand", {}).get("colors") or []
+    theme = brand[1] if len(brand) > 1 else brand[0] if brand else page_bg or "#ffffff"
     return {
         "meta": {"title": f"{p['name']}: {p['one_liner'].split(':')[0].rstrip('.')}",
                  "description": p["one_liner"], "lang": brief.get("lang", "en"),
-                 "themeColor": (brief.get("brand", {}).get("colors") or ["#ffffff"])[1 if len(brief.get("brand", {}).get("colors") or []) > 1 else 0]},
+                 "themeColor": theme},
         "goal": brief["goal"], "audience": brief["audience"], "tone": brief.get("tone"),
         "pages": brief["pages"], "product": p,
     }
@@ -40,7 +50,7 @@ def init(project_dir: Path, *, install: bool = True, force: bool = False, log=pr
     else:
         shutil.copytree(TEMPLATE, app, dirs_exist_ok=True, ignore=shutil.ignore_patterns("node_modules", ".next", "out", "README.md"))
         log(f"  copied template → {app}")
-    (app / "src" / "content" / "site.json").write_text(json.dumps(site_content(brief), indent=1, ensure_ascii=False), encoding="utf-8")
+    (app / "src" / "content" / "site.json").write_text(json.dumps(site_content(brief, _page_bg(project_dir)), indent=1, ensure_ascii=False), encoding="utf-8")
     system = tokens.write(project_dir)
     log(f"  design system: {system['fonts']['display']['family']} / {system['fonts']['body']['family']}, "
         f"ratio {system['type']['ratio']}, radius {system['radius']['card_px']}px, container {system['space']['container_px']}px")
