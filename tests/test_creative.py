@@ -264,7 +264,20 @@ def test_verdicts_are_valid_and_feed_concepts_and_the_review():
     assert V.load() == vs
     # only a failed concept lowers its territory; a good build lifts its own
     adj = V.territory_adjustments(vs)
-    assert adj == {"nature-film": 0.1, "scrapbook": -0.3}
+    assert adj == {"keynote": -0.6, "museum-label": -0.3, "swiss-poster": -0.3, "nature-film": 0.1, "still-life": 0.1, "scrapbook": -0.3,
+                   "vending-machine": -0.6, "packaging": -0.3, "control-panel": -0.3}
+    # the rejected snaxx-tech approach: its own territory exists (so a drafted concept in it is recognised) and the
+    # territories sharing the approach (the site as a literal object) go down at half the penalty
+    assert "vending-machine" in CO.TERRITORIES and "keynote" in CO.TERRITORIES
+    assert V.territory_adjustments([{"territory": "a", "verdict": "rejected", "territory_at_fault": True,
+                                     "related_territories": ["b"]}]) == {"a": -0.6, "b": -0.3}
+    # a territory rejected on this brief never comes back for it, however well it fits
+    rej = [{"brief": "snaxx-tech", "territory": "keynote", "verdict": "rejected", "territory_at_fault": True}]
+    assert V.rejected_for("snaxx-tech", rej) == {"keynote"} and V.rejected_for("other", rej) == set()
+    snaxx = {"project": "snaxx-tech", "brand": {"mood": ["serious", "bold"]}, "category": "studio"}
+    assert "keynote" not in [t for t, _ in CO.choose_three(snaxx, "bold", [], verdicts=rej)]
+    assert V.territory_adjustments([{"territory": "a", "verdict": "rejected", "territory_at_fault": False,
+                                     "related_territories": ["b"]}]) == {}
     brief = _whiskerwood()
     words, avoid = CO._brief_words(brief), CO._avoid_words(brief)
     assert CO.fit_score("scrapbook", words, avoid, "bold", [], adj) == round(CO.fit_score("scrapbook", words, avoid, "bold", []) - 0.3, 3)
@@ -272,8 +285,10 @@ def test_verdicts_are_valid_and_feed_concepts_and_the_review():
         brief, "bold", [], verdicts=[{"territory": t, "verdict": "rejected", "territory_at_fault": True} for t, _ in CO.choose_three(brief, "bold", [], verdicts=[])])
     # the review shows this build next to the rated ones, good first
     rows = rated_rows({"pinned_scenes": 1, "rotated": 0, "accent_share": 0.07}, vs)
-    assert rows[0] == "| measure | this build | whiskerwood-d (good) | whiskerwood-b (fine) |"
-    assert "| Pinned story scenes | 1 | 2 | 0 |" in rows and "| Accent share of pixels | 7.0% | 5.8% | 4.4% |" in rows
+    assert rows[0] == ("| measure | this build | snaxx-tech-still-life (good) | whiskerwood-d (good) | whiskerwood-b (fine) | snaxx-tech-keynote (rejected) "
+                       "| snaxx-tech (rejected) |")
+    assert "| Pinned story scenes | 1 | 2 | 2 | 0 | 1 | 2 |" in rows
+    assert "| Accent share of pixels | 7.0% | 0.0% | 5.8% | 4.4% | 8.7% | 11.1% |" in rows
     assert accent_fields(["rgb(251, 140, 104)", "rgb(31, 66, 55)"], "#fb8c68") == 1
 
 
@@ -285,3 +300,15 @@ def test_avoided_territories_are_ruled_out_and_modern_moves_exist():
     for m in ("pin-story", "horizontal-run", "mask-reveal", "pointer-play"):
         assert m in CR.MOVES
     assert "mask-reveal" in CR.SLOT_MOVES["hero"] and "pin-story" in CR.SLOT_MOVES["how-it-works"]
+
+
+def test_rejected_builds_palette_is_not_reused(tmp_path, monkeypatch):
+    from section_forge.palette import pipeline as PP
+    f = tmp_path / "used.json"
+    f.write_text(json.dumps([{"project": "a", "palette": "p-a"}, {"project": "b", "palette": "p-b"}]), encoding="utf-8")
+    monkeypatch.setattr(PP, "_used_path", lambda: f)
+    # b's own palette is normally free for b (a redesign of the same project)...
+    assert PP.recent_palettes("b", verdicts=[]) == {"p-a"}
+    # ...but not after the user rejected b's build
+    assert PP.recent_palettes("b", verdicts=[{"build": "b", "verdict": "rejected"}]) == {"p-a", "p-b"}
+    assert PP.recent_palettes("b", verdicts=[{"build": "b", "verdict": "good"}]) == {"p-a"}

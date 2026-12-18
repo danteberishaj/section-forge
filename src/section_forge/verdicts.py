@@ -34,7 +34,20 @@ def territory_adjustments(verdicts: list[dict]) -> dict[str, float]:
         if v["verdict"] == "good" or v.get("territory_at_fault"):
             out[t] = min(out.get(t, 0.0), TERRITORY_ADJUST[v["verdict"]]) if TERRITORY_ADJUST[v["verdict"]] < 0 \
                 else out.get(t, 0.0) + TERRITORY_ADJUST[v["verdict"]]
+        # A failed approach is wider than one territory (snaxx-tech: the site drawn as a literal machine). Territories
+        # that share it go down at half the penalty; a lift from a good verdict is kept only if larger.
+        if v.get("territory_at_fault") and TERRITORY_ADJUST[v["verdict"]] < 0:
+            for r in v.get("related_territories") or []:
+                out[r] = min(out.get(r, 0.0), TERRITORY_ADJUST[v["verdict"]] / 2)
     return out
+
+
+def rejected_for(brief: str, verdicts: list[dict]) -> set[str]:
+    """Territories the user rejected (as the cause) on this brief: they never come back for it, whatever the fit.
+
+    The snaxx-tech Keynote ranked first again after its rejection: a score penalty alone can't outweigh a strong fit."""
+    return {v["territory"] for v in verdicts
+            if v.get("brief") == brief and v.get("territory") and v["verdict"] == "rejected" and v.get("territory_at_fault")}
 
 
 def rated(verdicts: list[dict]) -> list[dict]:

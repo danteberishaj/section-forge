@@ -117,6 +117,44 @@ TERRITORIES: dict[str, dict] = {
         "mood_tags": ["vivid", "warm"], "fits": ["ecommerce", "food", "drink", "consumer", "playful", "fun", "bold", "shop", "pet"],
         "clash": ["luxury", "serious", "quiet"],
     },
+    # Rejected by the user (snaxx-tech, 2026-12-17: "I hate this approach"). Kept so a drafted concept in this
+    # territory is recognised and scored down (docs/design-verdicts.json), not offered as new.
+    "still-life": {
+        "name": "Still life campaign", "borrowed_from": "brand campaign still lifes: hard sun, saturated seamless paper, objects that stand for a story",
+        "type_voice": "One heavy grotesk with character at billboard scale over photographs; a plain sans for reading; small numbered tags.",
+        "layout": ["the photograph is the page, full bleed", "a giant name crossing photo and colour field", "real screens on the photo's colour"],
+        "colour": "Every colour comes from the photographs' backdrops, used as whole fields; one constant accent for actions.",
+        "imagery": "Art-directed campaign photography (generated with approval when the client has none) plus real product screens.",
+        "motion": "Push-ins: scroll moves the camera into an object in the photo and through it into the next photograph.",
+        "set_pieces": ["a still-life hero whose objects are the index", "a push-in through an object into its world", "a full-bleed closing shot"],
+        "moves": ["scroll-moment", "oversize-type", "color-block", "mask-reveal", "pin-story", "overlap"],
+        "mood_tags": ["vivid", "image-led", "warm"], "fits": ["studio", "brand", "products", "apps", "bold", "crafted", "confident"],
+        "clash": ["minimal", "quiet"],
+    },
+    "keynote": {
+        "name": "The Keynote", "borrowed_from": "product launch keynotes: a dark stage, one line at a time",
+        "type_voice": "One heavy grotesk at poster scale on a dark stage; mono labels.",
+        "layout": ["one statement per scene", "products revealed full screen", "a spec sheet beside each product"],
+        "colour": "Near-black stage, off-white type, one signal colour as whole scenes.",
+        "imagery": "Product screens, square-on.",
+        "motion": "Pinned scenes; each product scales up as you scroll.",
+        "set_pieces": ["a statement built word by word", "a pinned product run", "a signal-colour cut"],
+        "moves": ["oversize-type", "scroll-moment", "color-block", "mask-reveal"],
+        "mood_tags": ["dark", "vivid"], "fits": ["software", "studio", "tech", "apps", "serious"],
+        "clash": ["warm", "playful"],
+    },
+    "vending-machine": {
+        "name": "Vending machine", "borrowed_from": "vending machines, snack packs, coils, keypads and drop trays",
+        "type_voice": "Ultra-wide, fat display letters like a pack front; mono for codes and the LED strip.",
+        "layout": ["the hero as the machine front with a glass window", "a keypad that picks a product", "a drop tray"],
+        "colour": "One loud machine colour, dark glass, a colour per product pack.",
+        "imagery": "Products as packs on coils behind glass.",
+        "motion": "A coil turns and a pack drops into the tray as you scroll; keys press.",
+        "set_pieces": ["a pack vending into the tray", "a keypad product picker", "a coin-slot contact"],
+        "moves": ["color-block", "oversize-type", "overlap", "scroll-moment"],
+        "mood_tags": ["vivid", "warm"], "fits": ["snack", "food", "playful", "fun", "studio", "products", "apps"],
+        "clash": ["luxury", "serious", "quiet"],
+    },
     "broadsheet": {
         "name": "Broadsheet newspaper", "borrowed_from": "newspaper front pages, magazine features",
         "type_voice": "A newspaper serif with big headlines, decks and bylines; columns with rules.",
@@ -238,8 +276,11 @@ def _distance(a: str, b: str) -> float:
 def choose_three(brief: dict, boldness: str, recent: list[str], verdicts: list[dict] | None = None) -> list[tuple[str, float]]:
     """The best-fitting territory, then the two that best trade fit against contrast with those already chosen."""
     words, avoid = _brief_words(brief), _avoid_words(brief)
-    adjust = V.territory_adjustments(V.load() if verdicts is None else verdicts)
+    vs = V.load() if verdicts is None else verdicts
+    adjust = V.territory_adjustments(vs)
     banned = set((brief.get("creative") or {}).get("avoid_territories") or [])
+    # a territory the user rejected on this same brief is ruled out too
+    banned |= V.rejected_for(brief.get("project", ""), vs)
     # the brief's avoid_territories are ruled out, not just penalised (a strong fit must not bring one back)
     scored = {tid: fit_score(tid, words, avoid, boldness, recent, adjust) for tid in TERRITORIES if tid not in banned}
     chosen = [max(scored, key=scored.get)]

@@ -23,10 +23,17 @@ def _used_path() -> Path:
     return data_dir() / "palettes" / "used.json"
 
 
-def recent_palettes(project: str, k: int = RECENT) -> set[str]:
+def recent_palettes(project: str, k: int = RECENT, verdicts: list[dict] | None = None) -> set[str]:
+    """Palettes the next site should not reuse: the last k other projects' palettes, plus every palette of a build the
+    user rated rejected or fine (docs/design-verdicts.json), the project's own included, so a redesign after a rejected
+    build doesn't get the rejected palette back (snaxx-tech, 2026-12-18)."""
+    from section_forge import verdicts as V
+
     p = _used_path()
     used = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
-    return {u["palette"] for u in [u for u in used if u["project"] != project][-k:]}
+    poor = {v["build"] for v in (V.load() if verdicts is None else verdicts) if v.get("verdict") in ("rejected", "fine")}
+    return ({u["palette"] for u in [u for u in used if u["project"] != project][-k:]}
+            | {u["palette"] for u in used if u["project"] in poor})
 
 
 def record_use(project: str, palette_id: str) -> None:

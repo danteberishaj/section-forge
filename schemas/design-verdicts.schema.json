@@ -21,6 +21,7 @@
           "quote": {"type": "string", "description": "The user's own words"},
           "territory": {"type": ["string", "null"], "description": "The concept territory (research/concept.py TERRITORIES)"},
           "territory_at_fault": {"type": "boolean", "description": "Did the concept itself fail (true), or only its execution (false)? Only a failed concept lowers its territory's score"},
+          "related_territories": {"type": "array", "items": {"type": "string"}, "description": "Territories that share the failed approach (e.g. the site as a literal physical object). Lowered at half the penalty, only when territory_at_fault"},
           "screenshots": {"type": "array", "items": {"type": "string"}},
           "scorecard": {
             "type": ["object", "null"],

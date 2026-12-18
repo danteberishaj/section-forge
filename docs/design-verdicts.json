@@ -1,6 +1,60 @@
 {
  "verdicts": [
   {
+   "build": "snaxx-tech-still-life",
+   "brief": "snaxx-tech",
+   "date": "2026-12-18",
+   "verdict": "good",
+   "quote": "It's good",
+   "territory": "still-life",
+   "territory_at_fault": false,
+   "screenshots": [
+    "docs/verdicts/snaxx-tech-still-life.jpg",
+    "docs/verdicts/snaxx-tech-still-life-hero.jpg"
+   ],
+   "scorecard": {
+    "hero_display_vw": 7.6,
+    "display_ratio": 17.6,
+    "overlaps": 1,
+    "rotated": 0,
+    "colour_bands": 2,
+    "accent_fields": 0,
+    "pinned_scenes": 2,
+    "scroll_moments": 0,
+    "load_animations": 0,
+    "accent_share": 0.0
+   }
+  },
+  {
+   "build": "snaxx-tech-keynote",
+   "brief": "snaxx-tech",
+   "date": "2026-12-18",
+   "verdict": "rejected",
+   "quote": "put this as a bad design ... not wow. uncreative not bold generate better photos nophotos",
+   "territory": "keynote",
+   "territory_at_fault": true,
+   "related_territories": [
+    "museum-label",
+    "swiss-poster"
+   ],
+   "screenshots": [
+    "docs/verdicts/snaxx-tech-keynote.jpg",
+    "docs/verdicts/snaxx-tech-keynote-hero.jpg"
+   ],
+   "scorecard": {
+    "hero_display_vw": 10.4,
+    "display_ratio": 13.28,
+    "overlaps": 0,
+    "rotated": 0,
+    "colour_bands": 1,
+    "accent_fields": 1,
+    "pinned_scenes": 1,
+    "scroll_moments": 0,
+    "load_animations": 12,
+    "accent_share": 0.0866
+   }
+  },
+  {
    "build": "whiskerwood-d",
    "brief": "whiskerwood",
    "date": "2026-12-17",
@@ -61,6 +115,35 @@
     "docs/verdicts/whiskerwood-c-v1.jpg"
    ],
    "scorecard": null
+  },
+  {
+   "build": "snaxx-tech",
+   "brief": "snaxx-tech",
+   "date": "2026-12-17",
+   "verdict": "rejected",
+   "quote": "I hate this approach / be more serious and bold this is a company website",
+   "territory": "vending-machine",
+   "territory_at_fault": true,
+   "related_territories": [
+    "packaging",
+    "control-panel"
+   ],
+   "screenshots": [
+    "docs/verdicts/snaxx-tech.jpg",
+    "docs/verdicts/snaxx-tech-hero.jpg"
+   ],
+   "scorecard": {
+    "hero_display_vw": 13,
+    "display_ratio": 18.4,
+    "overlaps": 0,
+    "rotated": 1,
+    "colour_bands": 3,
+    "accent_fields": 1,
+    "pinned_scenes": 2,
+    "scroll_moments": 28,
+    "load_animations": 2,
+    "accent_share": 0.1106
+   }
   }
  ]
 }
